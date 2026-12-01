@@ -11,7 +11,7 @@
 
 {{-- TÍTULO --}}
 @section('header-title')
-Parametros
+Categorías y marcas
 @endsection
 
 {{-- BOTONES DERECHA --}}
@@ -20,207 +20,105 @@ Parametros
 @endsection
 
 @section('content')
-<div class="container py-4">
-    <div class="row g-4 parametros-grid">
-        
-    <!-- Sección Categorías -->
-        <div class="col-md-6 d-flex">
-            <div class="card ui-card container-card my-4 w-100 parametros-card">
-                <div class="card-header bg-white border-0 pb-3">
-                    <div class="d-flex align-items-center justify-content-between">
-
-                        <!-- Título -->
-                        <h5 class="mb-0 fw-semibold d-flex align-items-center gap-2">
-                            <i class="fas fa-layer-group text-primary"></i>
-                            Categorías
-                        </h5>
-
-                        <!-- Buscador + Botón -->
-                        <div class="d-flex align-items-center gap-3">
-
-                            <div class="ui-search-wrapper" style="width: 260px;">
-                                <i class="fas fa-search ui-search-icon"></i>
-                                <input type="text"
-                                    id="buscador-categoria"
-                                    class="form-control ui-input ui-search-input"
-                                    placeholder="Buscar categoría...">
-                            </div>
-
-                            <button class="btn-soft btn-soft-success d-flex align-items-center gap-2 px-3"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#modalCategoria">
-                                <i class="fas fa-plus"></i>
-                                Nueva
-                            </button>
-
-                        </div>
-
-                    </div>
-                </div>
-                <div  class="card-body">
-                    <div class="table-responsive ui-scroll parametros-table-scroll">
-                        <div id="table-content">
-
-                            <table class="table table-hover align-middle mb-0 ui-table text-nowrap">   
-                                <thead class="table-light">
-                                    <tr>
-                                        <th class="text-center">ID</th>
-                                        <th class="text-start">Nombre</th>
-                                        <th class="text-center">Acción</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tabla-categorias">
-                                    @foreach($categorias as $categoria)
-                                    <tr>
-                                        <td data-label="ID" class="text-center">
-                                            {{ $categoria->id }}
-                                        </td>
-
-                                        <td data-label="Nombre" class="text-start fw-semibold">
-                                            {{ $categoria->nombre }}
-                                        </td>
-
-                                        <td data-label="Acciones" class="text-center">
-                                            <div class="d-flex justify-content-center gap-1 action-buttons">
-
-                                                <button type="button"
-                                                        class="btn-soft btn-soft-warning btn-soft-icon btn-editar-categoria"
-                                                        data-id="{{ $categoria->id }}"
-                                                        data-nombre="{{ $categoria->nombre }}"
-                                                        data-bs-toggle="modal"
-                                                        data-bs-target="#modalEditarCategoria">
-                                                    <i class="fas fa-pen"></i>
-                                                </button>
-
-                                                <button type="button"
-                                                        class="btn-soft btn-soft-danger btn-soft-icon btn-eliminar-categoria"
-                                                        data-id="{{ $categoria->id }}">
-                                                    <i class="fas fa-trash"></i>
-                                                </button>
-
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    @endforeach
-
-                                    @if($categorias->isEmpty())
-                                    <tr>
-                                        <td colspan="3" class="text-center text-muted">
-                                            Sin categorías registradas.
-                                        </td>
-                                    </tr>
-                                    @endif
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Sección Marcas -->
-        <div class="col-md-6 d-flex">
-            <div class="card ui-card container-card my-4 w-100 parametros-card">
-                <div class="card-header bg-white border-0 pb-3">
-                    <div class="d-flex align-items-center justify-content-between">
-
-                        <!-- Título -->
-                        <h5 class="mb-0 fw-semibold d-flex align-items-center gap-2">
-                            <i class="fas fa-tags text-primary"></i>
-                            Marcas
-                        </h5>
-
-                        <!-- Buscador + Botón -->
-                        <div class="d-flex align-items-center gap-3">
-
-                            <div class="ui-search-wrapper" style="width: 260px;">
-                                <i class="fas fa-search ui-search-icon"></i>
-                                <input type="text"
-                                    id="buscador-marca"
-                                    class="form-control ui-input ui-search-input"
-                                    placeholder="Buscar marca...">
-                            </div>
-
-                            <button class="btn-soft btn-soft-success d-flex align-items-center gap-2 px-3"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#modalMarca">
-                                <i class="fas fa-plus"></i>
-                                Nueva
-                            </button>
-
-                        </div>
-
-                    </div>
-                </div>
-                <div  class="card-body">
-                    <div class="table-responsive ui-scroll parametros-table-scroll">
-                        <div id="table-content">
-
-                            <table class="table table-hover align-middle mb-0 ui-table text-nowrap">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th class="text-center">ID</th>
-                                        <th class="text-start">Nombre</th>
-                                        <th class="text-start">Descripción</th>
-                                        <th class="text-center">Acción</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tabla-marca">
-                                    @foreach($marcas as $marca)
-                                    <tr>
-
-                                        <td data-label="ID" class="text-center">
-                                            {{ $marca->id }}
-                                        </td>
-
-                                        <td data-label="Nombre" class="text-start fw-semibold">
-                                            {{ $marca->nombre }}
-                                        </td>
-
-                                        <td data-label="Descripción" class="text-start">
-                                            {{ $marca->descripcion }}
-                                        </td>
-
-                                        <td data-label="Acciones" class="text-center">
-                                            <div class="d-flex justify-content-center gap-1 action-buttons">
-
-                                                <button type="button"
-                                                        class="btn-soft btn-soft-warning btn-soft-icon btn-editar-marca"
-                                                        data-id="{{ $marca->id }}"
-                                                        data-nombre="{{ $marca->nombre }}"
-                                                        data-descripcion="{{ $marca->descripcion }}"
-                                                        data-bs-toggle="modal"
-                                                        data-bs-target="#modalEditarMarca">
-                                                    <i class="fas fa-pen"></i>
-                                                </button>
-
-                                                <button type="button"
-                                                        class="btn-soft btn-soft-danger btn-soft-icon btn-eliminar-marca"
-                                                        data-id="{{ $marca->id }}">
-                                                    <i class="fas fa-trash"></i>
-                                                </button>
-
-                                            </div>
-                                        </td>
-
-                                    </tr>
-                                    @endforeach
-
-                                    @if($marcas->isEmpty())
-                                    <tr>
-                                        <td colspan="4" class="text-center text-muted">
-                                            Sin marcas registradas.
-                                        </td>
-                                    </tr>
-                                    @endif
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+<div class="container py-4 parametros-page">
+    <div class="parametros-tabs" role="tablist" aria-label="Tipo de parámetro">
+        <button type="button" class="parametros-tab active" id="tab-categorias"
+                data-parametros-tab="categorias" role="tab" aria-selected="true"
+                aria-controls="panel-categorias">
+            <i class="fas fa-layer-group"></i>
+            <span>Categorías</span>
+            <span class="parametros-count">{{ $categorias->count() }}</span>
+        </button>
+        <button type="button" class="parametros-tab" id="tab-marcas"
+                data-parametros-tab="marcas" role="tab" aria-selected="false"
+                aria-controls="panel-marcas">
+            <i class="fas fa-tags"></i>
+            <span>Marcas</span>
+            <span class="parametros-count">{{ $marcas->count() }}</span>
+        </button>
     </div>
+
+    <section class="card ui-card container-card parametros-card parametros-panel active" id="panel-categorias"
+             data-parametros-panel="categorias" role="tabpanel" aria-labelledby="tab-categorias">
+        <div class="card-header parametros-toolbar">
+            <div class="parametros-actions">
+                <div class="ui-search-wrapper">
+                    <i class="fas fa-search ui-search-icon"></i>
+                    <input type="text" id="buscador-categoria" class="form-control ui-input ui-search-input"
+                           placeholder="Buscar categoría..." autocomplete="off">
+                </div>
+                <button class="btn-soft btn-soft-success parametros-new" data-bs-toggle="modal" data-bs-target="#modalCategoria">
+                    <i class="fas fa-plus"></i><span>Nueva categoría</span>
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="ui-scroll parametros-items-scroll">
+                <div class="parametros-items-grid" id="tabla-categorias">
+                    @forelse($categorias as $categoria)
+                    <article class="parametro-item">
+                        <div class="parametro-item-icon" aria-hidden="true"><i class="fas fa-layer-group"></i></div>
+                        <strong class="parametro-item-name" title="{{ $categoria->nombre }}">{{ $categoria->nombre }}</strong>
+                        <div class="parametro-item-actions action-buttons">
+                            <button type="button" class="btn-soft btn-soft-warning btn-soft-icon btn-editar-categoria"
+                                    data-id="{{ $categoria->id }}" data-nombre="{{ $categoria->nombre }}"
+                                    data-bs-toggle="modal" data-bs-target="#modalEditarCategoria" title="Editar categoría" aria-label="Editar categoría">
+                                <i class="fas fa-pen"></i>
+                            </button>
+                            <button type="button" class="btn-soft btn-soft-danger btn-soft-icon btn-eliminar-categoria"
+                                    data-id="{{ $categoria->id }}" title="Eliminar categoría" aria-label="Eliminar categoría">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </article>
+                    @empty
+                    <div class="parametros-empty">Sin categorías registradas.</div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card ui-card container-card parametros-card parametros-panel" id="panel-marcas"
+             data-parametros-panel="marcas" role="tabpanel" aria-labelledby="tab-marcas" hidden>
+        <div class="card-header parametros-toolbar">
+            <div class="parametros-actions">
+                <div class="ui-search-wrapper">
+                    <i class="fas fa-search ui-search-icon"></i>
+                    <input type="text" id="buscador-marca" class="form-control ui-input ui-search-input"
+                           placeholder="Buscar marca..." autocomplete="off">
+                </div>
+                <button class="btn-soft btn-soft-success parametros-new" data-bs-toggle="modal" data-bs-target="#modalMarca">
+                    <i class="fas fa-plus"></i><span>Nueva marca</span>
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="ui-scroll parametros-items-scroll">
+                <div class="parametros-items-grid" id="tabla-marca">
+                    @forelse($marcas as $marca)
+                    <article class="parametro-item">
+                        <div class="parametro-item-icon" aria-hidden="true"><i class="fas fa-tag"></i></div>
+                        <strong class="parametro-item-name" title="{{ $marca->nombre }}">{{ $marca->nombre }}</strong>
+                        <div class="parametro-item-actions action-buttons">
+                            <button type="button" class="btn-soft btn-soft-warning btn-soft-icon btn-editar-marca"
+                                    data-id="{{ $marca->id }}" data-nombre="{{ $marca->nombre }}"
+                                    data-bs-toggle="modal" data-bs-target="#modalEditarMarca" title="Editar marca" aria-label="Editar marca">
+                                <i class="fas fa-pen"></i>
+                            </button>
+                            <button type="button" class="btn-soft btn-soft-danger btn-soft-icon btn-eliminar-marca"
+                                    data-id="{{ $marca->id }}" title="Eliminar marca" aria-label="Eliminar marca">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </article>
+                    @empty
+                    <div class="parametros-empty">Sin marcas registradas.</div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    </section>
 </div>
 
 <!-- Modal Nueva Categoría -->
@@ -282,9 +180,6 @@ Parametros
                 <label class="form-label">Nombre</label>
                 <input type="text" name="nombre" id="nombre_marca" class="form-control" required>
                 <small id="alerta-marca" class="text-danger  d-block mt-1"></small>
-
-                <label class="form-label">Descripción</label>
-                <textarea name="descripcion" class="form-control" rows="2"></textarea>
             </div>
             <div class="modal-footer">
                 <button id="btn-guardar-marca" class="btn-soft btn-soft-success btn-soft-icon px-5" type="submit">Guardar</button>
@@ -308,9 +203,6 @@ Parametros
             <div class="modal-body">
                 <label class="form-label">Nombre</label>
                 <input type="text" name="nombre" id="edit_nombre_marca" class="form-control" required>
-
-                <label class="form-label mt-2">Descripción</label>
-                <textarea name="descripcion" id="edit_descripcion_marca" class="form-control" rows="2"></textarea>
             </div>
 
             <div class="modal-footer">
@@ -323,6 +215,49 @@ Parametros
 @endsection
 
 @push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const tabs = document.querySelectorAll('[data-parametros-tab]');
+        const panels = document.querySelectorAll('[data-parametros-panel]');
+
+        function mostrarPanel(nombre, guardar = true) {
+            tabs.forEach(tab => {
+                const activo = tab.dataset.parametrosTab === nombre;
+                tab.classList.toggle('active', activo);
+                tab.setAttribute('aria-selected', activo ? 'true' : 'false');
+                tab.setAttribute('tabindex', activo ? '0' : '-1');
+            });
+
+            panels.forEach(panel => {
+                const activo = panel.dataset.parametrosPanel === nombre;
+                panel.classList.toggle('active', activo);
+                panel.hidden = !activo;
+            });
+
+            if (guardar) {
+                sessionStorage.setItem('dizany-parametros-tab', nombre);
+            }
+        }
+
+        tabs.forEach((tab, indice) => {
+            tab.addEventListener('click', () => mostrarPanel(tab.dataset.parametrosTab));
+            tab.addEventListener('keydown', event => {
+                if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+                event.preventDefault();
+                const siguiente = event.key === 'ArrowRight'
+                    ? (indice + 1) % tabs.length
+                    : (indice - 1 + tabs.length) % tabs.length;
+                tabs[siguiente].focus();
+                mostrarPanel(tabs[siguiente].dataset.parametrosTab);
+            });
+        });
+
+        const tabGuardada = sessionStorage.getItem('dizany-parametros-tab');
+        if (tabGuardada && document.querySelector(`[data-parametros-tab="${tabGuardada}"]`)) {
+            mostrarPanel(tabGuardada, false);
+        }
+    });
+</script>
 <script>
     function eliminarElemento(url, mensajeConfirmacion, mensajeExito) {
         Swal.fire({
@@ -395,7 +330,7 @@ Parametros
             input.addEventListener('input', () => {
 
                 const filtro = input.value.toLowerCase();
-                const filas = document.querySelectorAll(`#${tablaId} tr`);
+                const filas = document.querySelectorAll(`#${tablaId} .parametro-item`);
 
                 filas.forEach(fila => {
                     const texto = fila.textContent.toLowerCase();
@@ -534,12 +469,8 @@ Parametros
         button.addEventListener('click', function () {
             const id = this.dataset.id;
             const nombre = this.dataset.nombre;
-            const descripcion = this.dataset.descripcion;
-
-             console.log("Nombre recibido:", nombre);
 
             document.getElementById('edit_nombre_marca').value = nombre;
-            document.getElementById('edit_descripcion_marca').value = descripcion;
             document.getElementById('formEditarMarca').action = `/marcas/${id}`;
         });
     });

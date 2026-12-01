@@ -11,7 +11,7 @@ class Marca extends Model
 
     protected $table = 'marcas';  // Opcional, si quieres ser explícito
 
-    protected $fillable = ['nombre', 'descripcion'];
+    protected $fillable = ['nombre'];
     public $timestamps = false;
 
     public function productos()

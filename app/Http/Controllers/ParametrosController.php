@@ -11,7 +11,7 @@ class ParametrosController extends Controller
     // Mostrar vista con marcas y categorías
     public function index()
     {
-        $marcas = Marca::all();
+        $marcas = Marca::orderBy('id')->get();
         $categorias = Categoria::all();
 
         return view('productos.parametros', compact('marcas', 'categorias'));
@@ -22,12 +22,10 @@ class ParametrosController extends Controller
     {
         $request->validate([
             'nombre' => 'required|string|max:100',
-            'descripcion' => 'nullable|string|max:255',
         ]);
 
         Marca::create([
             'nombre' => $request->nombre,
-            'descripcion' => $request->descripcion,
         ]);
 
         return redirect()->route('productos.parametros')->with('success', 'Marca registrada correctamente.');
@@ -98,13 +96,11 @@ public function updateMarca(Request $request, $id)
     $marca = Marca::findOrFail($id);
 
     $request->validate([
-        'nombre' => 'required|string|max:100',
-        'descripcion' => 'nullable|string'
+        'nombre' => 'required|string|max:100'
     ]);
 
     $marca->update([
-        'nombre' => $request->nombre,
-        'descripcion' => $request->descripcion
+        'nombre' => $request->nombre
     ]);
 
     return redirect()->back()->with('success', 'Marca actualizada correctamente');

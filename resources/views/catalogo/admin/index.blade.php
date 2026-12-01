@@ -18,7 +18,9 @@ Catálogo
 @endsection
 
 @section('content')
-<link rel="stylesheet" href="{{ asset('css/catalogo-admin.css') }}">
+<link rel="stylesheet" href="{{ asset('css/catalogo-admin.css') }}?v={{ filemtime(public_path('css/catalogo-admin.css')) }}">
+
+@include('catalogo.admin._tabs')
 
 <div class="card ui-card container-card my-4 catalogo-admin-panel">
     <div class="card-header text-center pt-4">

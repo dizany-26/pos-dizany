@@ -19,6 +19,7 @@
         : '+' . $telefono;
     $direccionTienda = $config->direccion ?? 'Pacaipampa, Piura';
     $mensaje = $config->mensaje_bienvenida ?? 'Todo lo que necesitas, cerca de ti y a precios que te encantarán.';
+    $redesSociales = collect($config->redes_sociales ?? [])->filter();
 @endphp
 
 <header class="site-header">
@@ -76,21 +77,73 @@
     @if(isset($detalleProducto))
         @include('catalogo.partials.producto-detalle')
     @else
+    <nav class="catalog-category-bar" data-catalog-sidebar aria-label="Navegación del catálogo">
+        <div class="catalog-category-bar-inner">
+            <button type="button" class="catalog-category-trigger" data-toggle-categories
+                    aria-expanded="false" aria-controls="categoryFilter">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                <span>Catálogo</span>
+                <i aria-hidden="true">⌄</i>
+            </button>
+            <label class="header-search catalog-search" for="searchInput">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35m2.35-5.15A7.5 7.5 0 1 1 4 11.5a7.5 7.5 0 0 1 15 0Z"/></svg>
+                <input id="searchInput" type="search" placeholder="Buscar por nombre, marca o categoría..." autocomplete="off">
+            </label>
+        </div>
+        <div class="catalog-category-dropdown" id="categoryFilter" aria-hidden="true">
+            <div class="category-filter">
+                <div class="catalog-category-column catalog-category-column-wide">
+                    <h3><span aria-hidden="true">▦</span>Categorías</h3>
+                    <div class="catalog-category-links">
+                        <button type="button" class="active" data-category="all"><span>Todos los productos</span></button>
+                        @foreach($categorias as $categoria)
+                            <button type="button" data-category="{{ $categoria->id }}"
+                                    @class(['catalog-category-extra' => $loop->index >= 7])>
+                                <span>{{ $categoria->nombre }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+                    @if($categorias->count() > 7)
+                        <button type="button" class="catalog-category-more" data-more-categories aria-expanded="false">
+                            Ver más categorías <span aria-hidden="true">→</span>
+                        </button>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </nav>
+    @if(($slides ?? collect())->isNotEmpty())
+        <section class="catalog-carousel" data-catalog-carousel role="region"
+                 aria-roledescription="carrusel" aria-label="Promociones destacadas" tabindex="0">
+            <div class="catalog-carousel-viewport" data-carousel-viewport>
+                <div class="catalog-carousel-track" data-carousel-track>
+                    @foreach($slides as $slide)
+                        <article role="group" aria-roledescription="diapositiva"
+                                 aria-label="{{ $loop->iteration }} de {{ $slides->count() }}"
+                                 aria-hidden="{{ $loop->first ? 'false' : 'true' }}"
+                                 style="--slide-image:url('{{ asset('uploads/catalogo/carrusel/'.$slide['imagen']) }}')">
+                            @if($slide['enlace'])<a href="{{ $slide['enlace'] }}" class="catalog-carousel-link" @if(!$loop->first) tabindex="-1" @endif>@endif
+                            <img src="{{ asset('uploads/catalogo/carrusel/'.$slide['imagen']) }}" alt="Promoción {{ $loop->iteration }}"
+                                 draggable="false" loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async" fetchpriority="{{ $loop->first ? 'high' : 'low' }}">
+                            @if($slide['enlace'])</a>@endif
+                        </article>
+                    @endforeach
+                </div>
+            </div>
+            @if($slides->count() > 1)
+                <div class="catalog-carousel-dots" data-carousel-dots aria-label="Elegir promoción">
+                    @foreach($slides as $slide)
+                        <button type="button" data-carousel-dot="{{ $loop->index }}"
+                                aria-label="Mostrar promoción {{ $loop->iteration }}"
+                                @if($loop->first) class="active" aria-current="true" @endif></button>
+                    @endforeach
+                </div>
+                <div class="catalog-carousel-progress" aria-hidden="true"><span data-carousel-progress></span></div>
+                <span class="catalog-carousel-status" data-carousel-status aria-live="polite">Promoción 1 de {{ $slides->count() }}</span>
+            @endif
+        </section>
+    @endif
     <section class="catalog-shell" id="productos">
-        <aside class="catalog-sidebar" data-catalog-sidebar>
-            <div class="sidebar-head">
-                <div><small>Explorar</small><strong>Categorías</strong></div>
-                <button type="button" data-toggle-categories aria-label="Ocultar categorías">‹</button>
-            </div>
-            <div class="category-filter" id="categoryFilter">
-                <button type="button" class="active" data-category="all"><span>Todos los productos</span></button>
-                @foreach($categorias as $categoria)
-                    <button type="button" data-category="{{ $categoria->id }}"><span>{{ $categoria->nombre }}</span></button>
-                @endforeach
-            </div>
-            <button type="button" class="clear-filters" data-clear-filters>Limpiar filtros</button>
-        </aside>
-
         <div class="catalog-content">
         <div class="section-heading">
             <div>
@@ -98,11 +151,6 @@
                 <span class="section-subtitle">Elige un producto para consultar sus presentaciones y preparar tu pedido.</span>
             </div>
         </div>
-
-        <label class="header-search catalog-search" for="searchInput">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35m2.35-5.15A7.5 7.5 0 1 1 4 11.5a7.5 7.5 0 0 1 15 0Z"/></svg>
-            <input id="searchInput" type="search" placeholder="Buscar por nombre, marca o categoría..." autocomplete="off">
-        </label>
 
         <div class="product-grid" id="productContainer">
             @forelse($productos as $producto)
@@ -212,9 +260,47 @@
 </main>
 
 <footer class="site-footer">
-    <div><strong>{{ $empresa }}</strong><span>{{ $direccionTienda }}</span></div>
-    <p>© {{ date('Y') }} {{ $empresa }}. Todos los derechos reservados.</p>
+    <div class="site-footer-brand"><strong>{{ $empresa }}</strong><span>{{ $direccionTienda }}</span></div>
+
+    @if($redesSociales->isNotEmpty())
+        <nav class="catalog-social-links" aria-label="Redes sociales de {{ $empresa }}">
+            @if($redesSociales->get('facebook'))
+                <a class="social-facebook" href="{{ $redesSociales->get('facebook') }}" target="_blank" rel="noopener noreferrer nofollow" aria-label="Facebook" title="Facebook">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 22v-9h3l.5-3h-3.5V8.1c0-.9.3-1.6 1.8-1.6H17V3.8c-.3 0-1.5-.1-2.8-.1-2.8 0-4.7 1.7-4.7 4.8V10H6.4v3h3.1v9h4Z"/></svg>
+                </a>
+            @endif
+            @if($redesSociales->get('instagram'))
+                <a class="social-instagram" href="{{ $redesSociales->get('instagram') }}" target="_blank" rel="noopener noreferrer nofollow" aria-label="Instagram" title="Instagram">
+                    <svg class="social-outline" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.7" r="1" class="social-dot"/></svg>
+                </a>
+            @endif
+            @if($redesSociales->get('tiktok'))
+                <a class="social-tiktok" href="{{ $redesSociales->get('tiktok') }}" target="_blank" rel="noopener noreferrer nofollow" aria-label="TikTok" title="TikTok">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3c.4 2.3 1.8 3.7 4 4v4a9 9 0 0 1-4-1v6.2a6.2 6.2 0 1 1-5.4-6.1v4a2.3 2.3 0 1 0 1.4 2.1V3h4Z"/></svg>
+                </a>
+            @endif
+            @if($redesSociales->get('youtube'))
+                <a class="social-youtube" href="{{ $redesSociales->get('youtube') }}" target="_blank" rel="noopener noreferrer nofollow" aria-label="YouTube" title="YouTube">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12s0-4.1-.5-6c-.3-1.1-1.2-2-2.3-2.3C17.2 3.2 12 3.2 12 3.2s-5.2 0-7.2.5A3.3 3.3 0 0 0 2.5 6C2 7.9 2 12 2 12s0 4.1.5 6c.3 1.1 1.2 2 2.3 2.3 2 .5 7.2.5 7.2.5s5.2 0 7.2-.5a3.3 3.3 0 0 0 2.3-2.3c.5-1.9.5-6 .5-6Z"/><path d="m10 15.5 5-3.5-5-3.5v7Z" class="social-play"/></svg>
+                </a>
+            @endif
+            @if($redesSociales->get('x'))
+                <a class="social-x" href="{{ $redesSociales->get('x') }}" target="_blank" rel="noopener noreferrer nofollow" aria-label="X" title="X">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2H22l-8.3 9.5L23.5 22h-7.7l-6-7.8L3 22H-.8l8.9-10.2L-1.3 2h7.9l5.4 7.1L18.2 2Zm-1.3 18h2.1L5.5 3.9H3.2L16.9 20Z"/></svg>
+                </a>
+            @endif
+        </nav>
+    @endif
+
+    <p class="site-footer-copy">© {{ date('Y') }} {{ $empresa }}. Todos los derechos reservados.</p>
 </footer>
+
+<button type="button" class="catalog-scroll-top" data-scroll-top
+        aria-label="Volver al inicio del catálogo" title="Volver al inicio">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m6 14 6-6 6 6"/>
+    </svg>
+</button>
 
 @if(!empty($config->telefono))
     <a class="catalog-whatsapp-float"

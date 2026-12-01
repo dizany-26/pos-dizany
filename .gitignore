@@ -4,6 +4,7 @@
 /public/hot
 /public/comprobantes/*.pdf
 /public/uploads/productos/*
+/public/uploads/catalogo/*
 /output/
 /tmp/
 mintty.*.png

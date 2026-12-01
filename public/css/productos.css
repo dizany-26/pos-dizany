@@ -95,6 +95,27 @@
     text-overflow: ellipsis;
 }
 
+.producto-name-cell {
+    white-space: normal !important;
+    vertical-align: middle;
+}
+
+.producto-name-wrap { min-width: 0; }
+
+.producto-name-text {
+    display: -webkit-box;
+    overflow: hidden;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.producto-name-wrap.is-expanded .producto-name-text {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+}
+
 .producto-description-cell {
     white-space: normal !important;
     vertical-align: middle;
@@ -189,6 +210,21 @@
     .productos-table-scroll .productos-table td > * {
         min-width: 0;
         max-width: 100%;
+    }
+
+    .productos-table-scroll .producto-name-cell {
+        align-items: flex-start;
+    }
+
+    .productos-table-scroll .producto-name-cell::before {
+        flex: 0 0 82px;
+        max-width: 82px;
+    }
+
+    .productos-table-scroll .producto-name-wrap {
+        flex: 1 1 auto;
+        width: calc(100% - 94px);
+        text-align: left;
     }
 
     .productos-table-scroll .producto-description-cell {

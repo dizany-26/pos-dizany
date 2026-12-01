@@ -23,9 +23,160 @@
         applyCatalogTheme(current === 'dark' ? 'light' : 'dark');
     });
 
+    const scrollTopButton = document.querySelector('[data-scroll-top]');
+    const syncScrollTopButton = () => {
+        const visible = window.scrollY > Math.max(360, window.innerHeight * .55);
+        scrollTopButton?.classList.toggle('is-visible', visible);
+        scrollTopButton?.setAttribute('aria-hidden', String(!visible));
+        if (scrollTopButton) scrollTopButton.tabIndex = visible ? 0 : -1;
+    };
+    scrollTopButton?.addEventListener('click', () => window.scrollTo({top: 0, behavior: 'smooth'}));
+    window.addEventListener('scroll', syncScrollTopButton, {passive: true});
+    syncScrollTopButton();
+
+    const carousel = document.querySelector('[data-catalog-carousel]');
+    const carouselTrack = carousel?.querySelector('[data-carousel-track]');
+    const carouselViewport = carousel?.querySelector('[data-carousel-viewport]');
+    const carouselSlides = [...(carousel?.querySelectorAll('[data-carousel-track] > article') || [])];
+    const carouselDots = [...(carousel?.querySelectorAll('[data-carousel-dot]') || [])];
+    const carouselStatus = carousel?.querySelector('[data-carousel-status]');
+    const carouselProgress = carousel?.querySelector('[data-carousel-progress]');
+    const carouselDelay = 6000;
+    const carouselReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let carouselIndex = 0;
+    let carouselPosition = 0;
+    let carouselTimer = null;
+    let carouselPaused = false;
+    let carouselPointerStart = 0;
+    let carouselPointerDelta = 0;
+    let carouselDragging = false;
+
+    if (carouselTrack && carouselSlides.length > 1) {
+        const firstClone = carouselSlides[0].cloneNode(true);
+        const lastClone = carouselSlides[carouselSlides.length - 1].cloneNode(true);
+        [firstClone, lastClone].forEach(clone => {
+            clone.dataset.carouselClone = 'true';
+            clone.setAttribute('aria-hidden', 'true');
+            clone.querySelectorAll('a,button').forEach(control => control.tabIndex = -1);
+        });
+        carouselTrack.prepend(lastClone);
+        carouselTrack.append(firstClone);
+        carouselTrack.style.transition = 'none';
+        carouselTrack.style.transform = 'translate3d(-100%,0,0)';
+        void carouselTrack.offsetWidth;
+        carouselTrack.style.transition = '';
+    }
+
+    const resetCarouselProgress = () => {
+        if (!carouselProgress || carouselPaused) return;
+        carouselProgress.classList.remove('is-running');
+        void carouselProgress.offsetWidth;
+        carouselProgress.classList.add('is-running');
+    };
+    const scheduleCarousel = () => {
+        clearTimeout(carouselTimer);
+        if (carouselPaused || carouselSlides.length < 2 || document.hidden || carouselReduceMotion) return;
+        carouselTimer = window.setTimeout(() => showCarouselSlide(carouselIndex + 1), carouselDelay);
+        resetCarouselProgress();
+    };
+    const showCarouselSlide = (index, userInitiated = false) => {
+        if (!carouselSlides.length) return;
+        carouselPosition = index;
+        carouselIndex = (index + carouselSlides.length) % carouselSlides.length;
+        carouselTrack.style.transition = '';
+        carouselTrack.style.transform = `translate3d(-${(carouselPosition + (carouselSlides.length > 1 ? 1 : 0)) * 100}%,0,0)`;
+        carouselSlides.forEach((slide, i) => {
+            const active = i === carouselIndex;
+            slide.setAttribute('aria-hidden', String(!active));
+            slide.querySelectorAll('a,button').forEach(control => control.tabIndex = active ? 0 : -1);
+        });
+        carouselDots.forEach((dot, i) => {
+            dot.classList.toggle('active', i === carouselIndex);
+            if (i === carouselIndex) dot.setAttribute('aria-current', 'true');
+            else dot.removeAttribute('aria-current');
+        });
+        if (carouselStatus && userInitiated) carouselStatus.textContent = `Promoción ${carouselIndex + 1} de ${carouselSlides.length}`;
+        scheduleCarousel();
+    };
+    carouselTrack?.addEventListener('transitionend', event => {
+        if (event.propertyName !== 'transform' || carouselSlides.length < 2) return;
+        if (carouselPosition >= carouselSlides.length) carouselPosition = 0;
+        else if (carouselPosition < 0) carouselPosition = carouselSlides.length - 1;
+        else return;
+        carouselTrack.style.transition = 'none';
+        carouselTrack.style.transform = `translate3d(-${(carouselPosition + 1) * 100}%,0,0)`;
+        void carouselTrack.offsetWidth;
+        carouselTrack.style.transition = '';
+    });
+    const pauseCarousel = () => {
+        carouselPaused = true;
+        clearTimeout(carouselTimer);
+        carousel?.classList.add('is-paused');
+    };
+    const resumeCarousel = () => {
+        carouselPaused = false;
+        carousel?.classList.remove('is-paused');
+        scheduleCarousel();
+    };
+
+    carousel?.querySelector('[data-carousel-prev]')?.addEventListener('click', () => showCarouselSlide(carouselIndex - 1, true));
+    carousel?.querySelector('[data-carousel-next]')?.addEventListener('click', () => showCarouselSlide(carouselIndex + 1, true));
+    carouselDots.forEach(dot => dot.addEventListener('click', () => showCarouselSlide(Number(dot.dataset.carouselDot), true)));
+    carousel?.addEventListener('mouseenter', pauseCarousel);
+    carousel?.addEventListener('mouseleave', resumeCarousel);
+    carousel?.addEventListener('focusin', pauseCarousel);
+    carousel?.addEventListener('focusout', event => {
+        if (!carousel.contains(event.relatedTarget)) resumeCarousel();
+    });
+    carousel?.addEventListener('keydown', event => {
+        if (event.key === 'ArrowLeft') { event.preventDefault(); showCarouselSlide(carouselIndex - 1, true); }
+        if (event.key === 'ArrowRight') { event.preventDefault(); showCarouselSlide(carouselIndex + 1, true); }
+        if (event.key === 'Home') { event.preventDefault(); showCarouselSlide(0, true); }
+        if (event.key === 'End') { event.preventDefault(); showCarouselSlide(carouselSlides.length - 1, true); }
+    });
+    carouselViewport?.addEventListener('pointerdown', event => {
+        if (carouselSlides.length < 2 || event.button > 0) return;
+        carouselPointerStart = event.clientX;
+        carouselPointerDelta = 0;
+        carouselDragging = false;
+        carouselViewport.setPointerCapture(event.pointerId);
+        carouselViewport.classList.add('is-dragging');
+        pauseCarousel();
+    });
+    carouselViewport?.addEventListener('pointermove', event => {
+        if (!carouselViewport.hasPointerCapture(event.pointerId)) return;
+        carouselPointerDelta = event.clientX - carouselPointerStart;
+        if (Math.abs(carouselPointerDelta) > 7) carouselDragging = true;
+        carouselTrack.style.transition = 'none';
+        carouselTrack.style.transform = `translate3d(calc(-${(carouselPosition + (carouselSlides.length > 1 ? 1 : 0)) * 100}% + ${carouselPointerDelta}px),0,0)`;
+    });
+    const finishCarouselDrag = event => {
+        if (!carouselViewport?.hasPointerCapture(event.pointerId)) return;
+        carouselViewport.releasePointerCapture(event.pointerId);
+        carouselViewport.classList.remove('is-dragging');
+        const threshold = Math.min(100, carouselViewport.clientWidth * .14);
+        const direction = Math.abs(carouselPointerDelta) >= threshold ? (carouselPointerDelta < 0 ? 1 : -1) : 0;
+        showCarouselSlide(carouselPosition + direction, direction !== 0);
+        window.setTimeout(resumeCarousel, 250);
+    };
+    carouselViewport?.addEventListener('pointerup', finishCarouselDrag);
+    carouselViewport?.addEventListener('pointercancel', finishCarouselDrag);
+    carouselViewport?.addEventListener('click', event => {
+        if (carouselDragging) { event.preventDefault(); event.stopPropagation(); carouselDragging = false; }
+    }, true);
+    document.addEventListener('visibilitychange', () => document.hidden ? pauseCarousel() : resumeCarousel());
+    if ('IntersectionObserver' in window && carousel) {
+        new IntersectionObserver(([entry]) => entry.isIntersecting ? resumeCarousel() : pauseCarousel(), {threshold: .25}).observe(carousel);
+    }
+    showCarouselSlide(0);
+    window.addEventListener('storage', event => {
+        if (event.key === 'dizany-carousel-updated') window.location.reload();
+    });
+
     const products = [...document.querySelectorAll('[data-product]')];
     const catalogSidebar = document.querySelector('[data-catalog-sidebar]');
     const categoryToggle = document.querySelector('[data-toggle-categories]');
+    const categoryDropdown = document.getElementById('categoryFilter');
     const drawer = document.querySelector('[data-cart-drawer]');
     const itemsBox = document.querySelector('[data-cart-items]');
     const emptyBox = document.querySelector('[data-cart-empty]');
@@ -58,22 +209,38 @@
             mobile && catalogSidebar.getBoundingClientRect().top <= headerHeight + 1
         );
 
-        const search = document.querySelector('.catalog-search');
-        const searchTop = headerHeight + (mobile ? sidebarHeight + 8 : 10);
-        search?.classList.toggle('is-stuck', search.getBoundingClientRect().top <= searchTop + 1);
     };
 
     const syncCategoryToggle = () => {
         if (!catalogSidebar || !categoryToggle) return;
-        const collapsed = catalogSidebar.classList.contains('collapsed');
-        categoryToggle.setAttribute('aria-expanded', String(!collapsed));
-        categoryToggle.setAttribute('aria-label', collapsed ? 'Mostrar categorías' : 'Ocultar categorías');
+        const open = catalogSidebar.classList.contains('menu-open');
+        categoryToggle.setAttribute('aria-expanded', String(open));
+        categoryToggle.setAttribute('aria-label', open ? 'Ocultar categorías' : 'Mostrar categorías');
+        categoryDropdown?.setAttribute('aria-hidden', String(!open));
     };
 
-    if (catalogSidebar && window.matchMedia('(max-width: 900px)').matches) {
-        catalogSidebar.classList.add('collapsed');
-    }
     syncCategoryToggle();
+
+    const setCategoryMenu = open => {
+        catalogSidebar?.classList.toggle('menu-open', open);
+        syncCategoryToggle();
+    };
+
+    categoryToggle?.addEventListener('click', event => {
+        event.stopPropagation();
+        setCategoryMenu(!catalogSidebar?.classList.contains('menu-open'));
+    });
+    document.querySelector('[data-close-categories]')?.addEventListener('click', () => setCategoryMenu(false));
+    document.querySelector('[data-more-categories]')?.addEventListener('click', event => {
+        const button = event.currentTarget;
+        const expanded = !catalogSidebar?.classList.contains('show-all-categories');
+        catalogSidebar?.classList.toggle('show-all-categories', expanded);
+        button.setAttribute('aria-expanded', String(expanded));
+        button.firstChild.textContent = expanded ? 'Ver menos categorías ' : 'Ver más categorías ';
+    });
+    document.addEventListener('click', event => {
+        if (catalogSidebar && !catalogSidebar.contains(event.target)) setCategoryMenu(false);
+    });
 
     if ('ResizeObserver' in window) {
         const stickyObserver = new ResizeObserver(syncStickyMeasurements);
@@ -320,16 +487,12 @@
             closeProduct();
             return;
         }
-        if (event.target.closest('[data-toggle-categories]')) {
-            catalogSidebar?.classList.toggle('collapsed');
-            syncCategoryToggle();
-            requestAnimationFrame(syncStickyMeasurements);
-        }
         if (event.target.closest('[data-clear-filters]')) {
             category = 'all';
             document.getElementById('searchInput').value = '';
             document.querySelectorAll('[data-category]').forEach(el => el.classList.toggle('active', el.dataset.category === 'all'));
             filterProducts();
+            setCategoryMenu(false);
         }
         if (event.target.closest('[data-detail-minus]')) {
             detailQuantity = Math.max(1, detailQuantity - 1);
@@ -557,6 +720,7 @@
         category = button.dataset.category;
         document.querySelectorAll('[data-category]').forEach(el => el.classList.toggle('active', el === button));
         filterProducts();
+        setCategoryMenu(false);
     });
     document.querySelectorAll('[data-detail-thumbnail]').forEach(button => {
         button.addEventListener('click', () => {
@@ -571,6 +735,7 @@
     });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
+            setCategoryMenu(false);
             closeCart();
             if (document.querySelector('[data-product-modal]')) closeProduct();
         }

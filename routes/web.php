@@ -85,7 +85,11 @@ Route::get('/', function () {
             ->where('activo', 1);
     })->orderBy('nombre')->get();
 
-    return view('catalogo.index', compact('productos', 'categorias', 'config', 'igv'));
+    $slides = collect($config?->carrusel ?? [])
+        ->where('visible', true)
+        ->sortByDesc(fn ($slide) => ! empty($slide['principal']))
+        ->values();
+    return view('catalogo.index', compact('productos', 'categorias', 'config', 'igv', 'slides'));
 })->name('inicio');
 
 Route::get('/catalogo', function () {
@@ -541,8 +545,28 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
             ->name('catalogo.admin.config');
 
         Route::post('/configuracion', function (Request $request) {
-            $config = ConfiguracionCatalogo::first();
-            $data = $request->except('logo');
+            $config = ConfiguracionCatalogo::firstOrFail();
+            $data = $request->validate([
+                'nombre_empresa' => ['nullable', 'string', 'max:120'],
+                'rubro' => ['nullable', 'string', 'max:120'],
+                'telefono' => ['nullable', 'string', 'max:30'],
+                'correo' => ['nullable', 'email', 'max:160'],
+                'direccion' => ['nullable', 'string', 'max:300'],
+                'mensaje_bienvenida' => ['nullable', 'string', 'max:500'],
+                'texto_boton_whatsapp' => ['nullable', 'string', 'max:100'],
+                'logo' => ['nullable', 'image', 'max:4096'],
+                'redes_sociales.facebook' => ['nullable', 'url:http,https', 'max:500'],
+                'redes_sociales.instagram' => ['nullable', 'url:http,https', 'max:500'],
+                'redes_sociales.tiktok' => ['nullable', 'url:http,https', 'max:500'],
+                'redes_sociales.youtube' => ['nullable', 'url:http,https', 'max:500'],
+                'redes_sociales.x' => ['nullable', 'url:http,https', 'max:500'],
+            ]);
+
+            unset($data['logo']);
+            $data['redes_sociales'] = collect($data['redes_sociales'] ?? [])
+                ->map(fn ($url) => trim((string) $url))
+                ->filter()
+                ->all();
 
             if ($request->hasFile('logo')) {
                 $file = $request->file('logo');
@@ -561,5 +585,78 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
             return back()->with('success', 'Configuración actualizada correctamente');
         })->middleware('permission:catalogo.config')
             ->name('catalogo.admin.config.update');
+
+        Route::get('/carrusel', function () {
+            $config = ConfiguracionCatalogo::first();
+            return view('catalogo.admin.carrusel', compact('config'));
+        })->middleware('permission:catalogo.config')->name('catalogo.admin.carrusel');
+
+        Route::post('/carrusel', function (Request $request) {
+            $config = ConfiguracionCatalogo::first();
+            $folder = public_path('uploads/catalogo/carrusel');
+            $slides = collect($request->input('slides', []))->take(20)->map(function ($slide, $key) use ($request, $folder) {
+                if (isset($slide['eliminar'])) return null;
+                $imagen = isset($slide['actual']) ? basename($slide['actual']) : null;
+                if ($request->hasFile("slides.$key.imagen")) {
+                    $file = $request->file("slides.$key.imagen");
+                    if (! file_exists($folder)) mkdir($folder, 0755, true);
+                    $imagen = now()->format('YmdHis') . "-$key-" . uniqid() . '.' . $file->getClientOriginalExtension();
+                    $file->move($folder, $imagen);
+                }
+                if (! $imagen) return null;
+                return ['imagen'=>$imagen,'titulo'=>trim($slide['titulo']??''),'texto'=>trim($slide['texto']??''),'enlace'=>trim($slide['enlace']??''),'visible'=>isset($slide['visible']),'principal'=>isset($slide['principal'])];
+            })->filter()->values()->all();
+
+            $principalAsignada = false;
+            foreach ($slides as &$slide) {
+                $slide['principal'] = ! $principalAsignada && $slide['visible'] && $slide['principal'];
+                $principalAsignada = $principalAsignada || $slide['principal'];
+            }
+            unset($slide);
+
+            if (! $principalAsignada) {
+                foreach ($slides as &$slide) {
+                    if ($slide['visible']) {
+                        $slide['principal'] = true;
+                        break;
+                    }
+                }
+                unset($slide);
+            }
+
+            $config->update(['carrusel' => $slides]);
+
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => true]);
+            }
+
+            return back()->with('success', 'Carrusel actualizado correctamente');
+        })->middleware('permission:catalogo.config')->name('catalogo.admin.carrusel.update');
+
+        Route::post('/carrusel/{index}/eliminar', function (int $index) {
+            $config = ConfiguracionCatalogo::firstOrFail();
+            $slides = array_values($config->carrusel ?? []);
+            if (! isset($slides[$index])) {
+                return response()->json(['ok' => true, 'already_deleted' => true]);
+            }
+
+            $imagen = basename($slides[$index]['imagen'] ?? '');
+            $path = public_path('uploads/catalogo/carrusel/'.$imagen);
+
+            // La tarjeta solo se quita de la configuración cuando el archivo
+            // físico también fue eliminado. La ruta pública es una unión hacia
+            // D:\DIZANY_DATA\catalogo\carrusel, por lo que se borra en D:.
+            if ($imagen && is_file($path) && (! @unlink($path) || is_file($path))) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'No se pudo eliminar el archivo de imagen guardado.',
+                ], 500);
+            }
+
+            array_splice($slides, $index, 1);
+            $config->update(['carrusel' => $slides]);
+
+            return response()->json(['ok' => true]);
+        })->middleware('permission:catalogo.config')->name('catalogo.admin.carrusel.destroy');
     });
 });

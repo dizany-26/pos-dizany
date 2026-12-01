@@ -479,10 +479,9 @@ public function toggleEstado($id)
         }
 
         if (empty($datos['marca_id'])) {
-            $datos['marca_id'] = Marca::firstOrCreate(
-                ['nombre' => 'SIN MARCA'],
-                ['descripcion' => 'Clasificación automática para productos sin marca especificada.']
-            )->id;
+            $datos['marca_id'] = Marca::firstOrCreate([
+                'nombre' => 'SIN MARCA',
+            ])->id;
         }
 
         return $datos;

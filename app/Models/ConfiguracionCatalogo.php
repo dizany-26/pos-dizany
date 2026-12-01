@@ -18,5 +18,12 @@ class ConfiguracionCatalogo extends Model
         'color_principal',
         'mensaje_bienvenida',
         'texto_boton_whatsapp',
+        'redes_sociales',
+        'carrusel',
+    ];
+
+    protected $casts = [
+        'carrusel' => 'array',
+        'redes_sociales' => 'array',
     ];
 }

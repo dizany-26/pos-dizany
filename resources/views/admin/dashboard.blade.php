@@ -28,9 +28,11 @@ Dashboard
                 <div class="kpi-icon">
                     <i class="fas fa-wallet"></i>
                 </div>
-                <small class="kpi-label">Balance operativo</small>
-                <div class="kpi-value counter" data-value="{{ $balance }}">
-                    S/ 0.00
+                <div class="kpi-content">
+                    <small class="kpi-label">Balance operativo</small>
+                    <div class="kpi-value counter" data-value="{{ $balance }}">
+                        S/ 0.00
+                    </div>
                 </div>
             </div>
         </div>
@@ -40,9 +42,11 @@ Dashboard
                 <div class="kpi-icon">
                     <i class="fas fa-arrow-up"></i>
                 </div>
-                <small class="kpi-label">Ingresos hoy</small>
-                <div class="kpi-value success counter" data-value="{{ $ingresosHoy }}">
-                    S/ 0.00
+                <div class="kpi-content">
+                    <small class="kpi-label">Ingresos hoy</small>
+                    <div class="kpi-value success counter" data-value="{{ $ingresosHoy }}">
+                        S/ 0.00
+                    </div>
                 </div>
             </div>
         </div>
@@ -52,9 +56,11 @@ Dashboard
                 <div class="kpi-icon">
                     <i class="fas fa-arrow-down"></i>
                 </div>
-                <small class="kpi-label">Gastos hoy</small>
-                <div class="kpi-value danger counter" data-value="{{ $egresosHoy }}">
-                    S/ 0.00
+                <div class="kpi-content">
+                    <small class="kpi-label">Gastos hoy</small>
+                    <div class="kpi-value danger counter" data-value="{{ $egresosHoy }}">
+                        S/ 0.00
+                    </div>
                 </div>
             </div>
         </div>
@@ -64,10 +70,12 @@ Dashboard
                 <div class="kpi-icon">
                     <i class="fas fa-clock"></i>
                 </div>
-                <small class="kpi-label">Pendientes</small>
-                <div class="kpi-sub warning">
-                    Cobrar: S/ {{ number_format($porCobrar,2) }} <br>
-                    Pagar: S/ {{ number_format($porPagar,2) }}
+                <div class="kpi-content">
+                    <small class="kpi-label">Pendientes</small>
+                    <div class="kpi-sub warning">
+                        Cobrar: S/ {{ number_format($porCobrar,2) }} <br>
+                        Pagar: S/ {{ number_format($porPagar,2) }}
+                    </div>
                 </div>
             </div>
         </div>
@@ -193,7 +201,7 @@ Dashboard
 @endsection
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
+<link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v={{ filemtime(public_path('css/dashboard.css')) }}">
 @endpush
 
 @push('scripts')

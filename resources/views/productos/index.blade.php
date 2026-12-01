@@ -133,16 +133,27 @@ Productos
                             {{ $producto->codigo_barras }}
                         </td>
 
-                        <td data-label="Nombre" class="text-start fw-semibold">
-                            {{ $producto->nombre }}
+                        <td data-label="Nombre" class="text-start fw-semibold producto-name-cell">
+                            <div class="producto-name-wrap" data-expandable-text>
+                                <span class="producto-name-text">{{ $producto->nombre }}</span>
+                                @if(mb_strlen((string) $producto->nombre) > 34)
+                                    <button type="button"
+                                            class="producto-description-toggle"
+                                            data-product-text-toggle
+                                            aria-expanded="false">
+                                        Ver más
+                                    </button>
+                                @endif
+                            </div>
                         </td>
 
                         <td data-label="Descripción" class="text-start producto-description-cell">
-                            <div class="producto-description-wrap">
+                            <div class="producto-description-wrap" data-expandable-text>
                                 <span class="producto-description-text">{{ $producto->descripcion ?: 'Sin descripción' }}</span>
                                 @if(mb_strlen((string) $producto->descripcion) > 90)
                                     <button type="button"
                                             class="producto-description-toggle"
+                                            data-product-text-toggle
                                             aria-expanded="false">
                                         Ver más
                                     </button>
@@ -553,9 +564,9 @@ Productos
 <script>
     document.addEventListener('DOMContentLoaded', function () {
 
-        document.querySelectorAll('.producto-description-toggle').forEach(button => {
+        document.querySelectorAll('[data-product-text-toggle]').forEach(button => {
             button.addEventListener('click', function () {
-                const wrapper = this.closest('.producto-description-wrap');
+                const wrapper = this.closest('[data-expandable-text]');
                 const expanded = wrapper.classList.toggle('is-expanded');
 
                 this.textContent = expanded ? 'Ver menos' : 'Ver más';

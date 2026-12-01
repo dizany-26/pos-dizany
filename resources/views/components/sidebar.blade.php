@@ -59,7 +59,7 @@
                         <a href="{{ route('productos.parametros') }}"
                         class="{{ request()->routeIs('productos.parametros') ? 'active' : '' }}">
                             <i class="fas fa-cogs"></i>
-                            <span class="menu-text">Parámetros</span>
+                            <span class="menu-text">Categorías y marcas</span>
                         </a>
                     </div>
                 </div>
@@ -161,29 +161,9 @@
                 </div>
 
                 <div class="sidebar-section-title sidebar-section-catalogo">CATÁLOGO WEB</div>
-                <div class="submenu">
-                    <button class="submenu-toggle {{ request()->is('catalogo-admin*') ? 'active' : '' }}">
-                        <div class="submenu-left">
-                            <i class="fas fa-store me-2"></i>
-                            <span class="menu-text">Catálogo</span>
-                        </div>
-                        <i class="fas fa-caret-down toggle-icon"></i>
-                    </button>
-
-                    <div class="submenu-items {{ request()->is('catalogo-admin*') ? 'show' : '' }}">
-                        <a href="{{ route('catalogo.admin.index') }}"
-                        class="{{ request()->routeIs('catalogo.admin.index') ? 'active' : '' }}">
-                            <i class="fas fa-eye me-1"></i>
-                            <span class="menu-text">Vista catálogo</span>
-                        </a>
-
-                        <a href="{{ route('catalogo.admin.config') }}"
-                        class="{{ request()->routeIs('catalogo.admin.config') ? 'active' : '' }}">
-                            <i class="fas fa-cog me-1"></i>
-                            <span class="menu-text">Configurar catálogo</span>
-                        </a>
-                    </div>
-                </div>
+                <a href="{{ route('catalogo.admin.index') }}" class="{{ request()->is('catalogo-admin*') ? 'active' : '' }}">
+                    <i class="fas fa-store"></i><span class="menu-text">Catálogo</span>
+                </a>
 
             @else
                 @php($permisosUsuario = auth()->user()->permisos->pluck('permiso'))
@@ -252,7 +232,7 @@
                                 <a href="{{ route('productos.parametros') }}"
                                 class="{{ request()->routeIs('productos.parametros') ? 'active' : '' }}">
                                     <i class="fas fa-cogs"></i>
-                                    <span class="menu-text">Parámetros</span>
+                                    <span class="menu-text">Categorías y marcas</span>
                                 </a>
                             @endif
                         </div>
@@ -317,19 +297,11 @@
                     </a>
                 @endif
 
-                @if($permisosUsuario->contains('catalogo.ver'))
+                @if($permisosUsuario->contains('catalogo.ver') || $permisosUsuario->contains('catalogo.config'))
                     <a href="{{ route('catalogo.admin.index') }}"
-                    class="{{ request()->routeIs('catalogo.admin.index') ? 'active' : '' }}">
-                        <i class="fas fa-eye"></i>
-                        <span class="menu-text">Vista catálogo</span>
-                    </a>
-                @endif
-
-                @if($permisosUsuario->contains('catalogo.config'))
-                    <a href="{{ route('catalogo.admin.config') }}"
-                    class="{{ request()->routeIs('catalogo.admin.config') ? 'active' : '' }}">
+                    class="{{ request()->is('catalogo-admin*') ? 'active' : '' }}">
                         <i class="fas fa-store"></i>
-                        <span class="menu-text">Configurar catálogo</span>
+                        <span class="menu-text">Catálogo</span>
                     </a>
                 @endif
 

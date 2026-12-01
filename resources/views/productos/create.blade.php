@@ -85,7 +85,7 @@ Nuevo Producto
                     </div>
 
                     <small class="codigo-barras-help">
-                        En móvil abre la cámara para escanear. En PC puedes usar una pistola lectora con el cursor en este campo.
+                        Puedes usar una pistola lectora con el cursor en este campo.
                     </small>
 
                     <div id="codigo_barras_error" class="invalid-feedback d-none">
