@@ -2,7 +2,7 @@
 
 @section('header-back')
 <a class="btn-header-back" href="{{ route('inventario.lotes') }}" aria-label="Volver a lotes">
-    <i class="fas fa-arrow-left"></i>
+    <i data-lucide="arrow-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
 </a>
 @endsection
 
@@ -12,310 +12,322 @@ Panel de Editar
 
 @section('header-buttons')
 <a href="{{ route('inventario.lotes') }}" class="btn-gasto">
-    <i class="fas fa-layer-group"></i>
+    <i data-lucide="layers" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
     <span class="btn-text">Ver lotes</span>
 </a>
 @endsection
 
 @section('content')
-<div class="container-fluid px-3">
+<div class="container-fluid px-3 my-4" style="max-width: 1020px;">
 
-    <div class="card mx-auto my-4" style="max-width: 1000px;">
-        <div class="card-header bg-primary text-white">
-            <h5 class="mb-0">
-                <i class="fas fa-truck-loading me-2"></i>
-                Modificar Lote
+    <div class="card ui-card container-card">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h5 class="mb-0 fw-semibold d-inline-flex align-items-center gap-2">
+                <x-ui.icon name="truck" size="17" class="text-primary" />
+                <span>Modificar lote LT-{{ str_pad($lote->numero_lote, 5, '0', STR_PAD_LEFT) }}</span>
             </h5>
+            <span class="ui-badge ui-badge-info">Stock: {{ $lote->stock_actual }} / {{ $lote->stock_inicial }} unds.</span>
         </div>
 
-        <div class="p-3 p-md-4">
-            <form action="{{ route('lotes.update', $lote->id) }}" method="POST">
+        <div class="card-body p-3 p-md-4">
+            <form action="{{ route('lotes.update', $lote->id) }}" method="POST" data-lote-update-form>
                 @csrf
                 @method('PUT')
 
-                <div class="row">
-                    {{-- COLUMNA IZQUIERDA --}}
-                    <div class="col-md-6">
+                <div class="inventory-entry-card">
+                    <div class="inventory-step">
+                        <span>1</span>
+                        <div><strong>Datos del lote y precios</strong><small>Actualiza comprobante, vencimiento y tarifas de venta</small></div>
+                    </div>
 
-                        <div class="alert alert-info small">
-                            <div class="fw-semibold mb-1">Precio público vigente</div>
-                            Unidad: S/ {{ number_format($lote->producto->precio_venta ?? 0, 2) }}
-                            @if($lote->producto->precio_paquete)
-                                · Paquete: S/ {{ number_format($lote->producto->precio_paquete, 2) }}
-                            @endif
-                            @if($lote->producto->precio_caja)
-                                · Caja: S/ {{ number_format($lote->producto->precio_caja, 2) }}
-                            @endif
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <div class="ds-alert" data-variant="info">
+                                <x-ui.icon name="info" size="16" />
+                                <div class="small">
+                                    <strong>Precio público vigente:</strong>
+                                    Unidad S/ {{ number_format($lote->producto->precio_venta ?? 0, 2) }}
+                                    @if($lote->producto->precio_paquete)
+                                        · Paquete S/ {{ number_format($lote->producto->precio_paquete, 2) }}
+                                    @endif
+                                    @if($lote->producto->precio_caja)
+                                        · Caja S/ {{ number_format($lote->producto->precio_caja, 2) }}
+                                    @endif
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="inv-label">Cd. Comprobante</label>
-                            <input type="text"
-                                name="codigo_comprobante"
-                                class="form-control inv-input"
-                                value="{{ old('codigo_comprobante', $lote->codigo_comprobante) }}"
-                                placeholder="E-000">
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Producto</label>
-                            <input type="text" class="form-control" disabled
-                                value="{{ $lote->producto->nombre }}">
-                        </div>
-
-                        <div class="mb-2">
-                            <label class="form-label">Stock</label>
-                            <input type="text" class="form-control" disabled
-                                value="{{ $lote->stock_actual }} / {{ $lote->stock_inicial }}">
-                        </div>
-
-                        <small class="text-muted d-flex align-items-center mb-3">
-                            <i class="fas fa-lock me-2"></i>
-                            El stock no puede modificarse porque este lote puede tener movimientos de venta.
-                        </small>
-
-                        @if ($lote->fecha_vencimiento)
+                        {{-- COLUMNA IZQUIERDA --}}
+                        <div class="col-md-6">
                             <div class="mb-3">
-                                <label class="form-label">Fecha de vencimiento</label>
-                                <input type="date"
-                                    name="fecha_vencimiento"
-                                    class="form-control fecha-vencimiento-edit"
-                                    value="{{ $lote->fecha_vencimiento }}">
+                                <label class="inv-label">Cód. Comprobante</label>
+                                <input type="text"
+                                    name="codigo_comprobante"
+                                    class="form-control ui-input"
+                                    value="{{ old('codigo_comprobante', $lote->codigo_comprobante) }}"
+                                    placeholder="E-000">
                             </div>
-                        @endif
 
-                        <div class="form-check mb-3">
-                            <input type="hidden" name="actualizar_precio_producto" value="0">
-                            <input
-                                class="form-check-input"
-                                type="checkbox"
-                                name="actualizar_precio_producto"
-                                id="actualizar_precio_producto"
-                                value="1"
-                            >
-                            <label class="form-check-label fw-semibold" for="actualizar_precio_producto">
-                                Aplicar estos precios a todos los lotes del producto
-                            </label>
-                            <div class="form-text">
-                                Márcalo solo si deseas cambiar el precio que verá el cliente en POS, catálogo y comprobante.
+                            <div class="mb-3">
+                                <label class="inv-label">Producto</label>
+                                <input type="text" class="form-control ui-input" disabled
+                                    value="{{ $lote->producto->nombre }}">
+                            </div>
+
+                            <div class="mb-2">
+                                <label class="inv-label">Stock</label>
+                                <input type="text" class="form-control ui-input" disabled
+                                    value="{{ $lote->stock_actual }} / {{ $lote->stock_inicial }}">
+                            </div>
+
+                            <small class="field-help d-flex align-items-center mb-3 gap-1">
+                                <x-ui.icon name="lock" size="13" />
+                                <span>El stock directo está bloqueado porque puede tener movimientos de venta.</span>
+                            </small>
+
+                            @if ($lote->fecha_vencimiento)
+                                <div class="mb-3">
+                                    <label class="inv-label">Fecha de vencimiento</label>
+                                    <input type="date"
+                                        name="fecha_vencimiento"
+                                        class="form-control ui-input fecha-vencimiento-edit"
+                                        value="{{ $lote->fecha_vencimiento }}">
+                                </div>
+                            @endif
+
+                            <div class="form-check mt-2">
+                                <input type="hidden" name="actualizar_precio_producto" value="0">
+                                <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    name="actualizar_precio_producto"
+                                    id="actualizar_precio_producto"
+                                    value="1"
+                                >
+                                <label class="form-check-label fw-semibold" for="actualizar_precio_producto">
+                                    Aplicar estos precios a todos los lotes del producto
+                                </label>
+                                <div class="field-help">
+                                    Márcalo solo si deseas cambiar el precio que verá el cliente en POS, catálogo y comprobante.
+                                </div>
                             </div>
                         </div>
 
-                    </div>
+                        {{-- COLUMNA DERECHA --}}
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="inv-label">Precio unidad</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">S/</span>
+                                    <input type="text"
+                                        name="precio_unidad"
+                                        class="form-control ui-input precio-decimal"
+                                        value="{{ $lote->precio_unidad }}">
+                                </div>
+                            </div>
 
-                    {{-- COLUMNA DERECHA --}}
-                    <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="inv-label">Precio paquete</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">S/</span>
+                                    <input type="text"
+                                        name="precio_paquete"
+                                        class="form-control ui-input precio-decimal"
+                                        value="{{ $lote->precio_paquete }}">
+                                </div>
+                            </div>
 
-                        <div class="mb-3">
-                            <label class="form-label">Precio unidad (S/)</label>
-                            <input type="text"
-                                name="precio_unidad"
-                                class="form-control precio-decimal"
-                                value="{{ $lote->precio_unidad }}">
+                            <div class="mb-3">
+                                <label class="inv-label">Precio caja</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">S/</span>
+                                    <input type="text"
+                                        name="precio_caja"
+                                        class="form-control ui-input precio-decimal"
+                                        value="{{ $lote->precio_caja }}">
+                                </div>
+                            </div>
                         </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Precio paquete (S/)</label>
-                            <input type="text"
-                                name="precio_paquete"
-                                class="form-control precio-decimal"
-                                value="{{ $lote->precio_paquete }}">
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Precio caja (S/)</label>
-                            <input type="text"
-                                name="precio_caja"
-                                class="form-control precio-decimal"
-                                value="{{ $lote->precio_caja }}">
-                        </div>
-
                     </div>
                 </div>
+
                 {{-- AJUSTE DE INVENTARIO --}}
-                <div class="card border-warning mt-4">
-                    <div class="card-header bg-warning bg-opacity-10 fw-semibold">
-                        <i class="fas fa-tools me-2"></i> Ajuste de inventario
+                <div class="inventory-entry-card">
+                    <div class="inventory-step">
+                        <span>2</span>
+                        <div><strong>Ajuste de inventario</strong><small>Correcciones auditadas de stock (conteo físico o merma)</small></div>
                     </div>
 
-                    <div class="card-body">
+                    <div class="ds-alert mb-3" data-variant="warning">
+                        <x-ui.icon name="triangle-alert" size="16" />
+                        <span class="small">Usa este ajuste solo para correcciones de stock. Todo cambio quedará registrado en el historial de movimientos.</span>
+                    </div>
 
-                        <div class="alert alert-warning small mb-4">
-                            <i class="fas fa-info-circle me-1"></i>
-                            Usa este ajuste solo para correcciones de stock (conteo físico, merma, error).
-                            Este cambio quedará registrado.
+                    <div class="row align-items-end g-3">
+                        {{-- TIPO DE AJUSTE --}}
+                        <div class="col-md-4">
+                            <label class="inv-label">Tipo de ajuste</label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="tipo_ajuste" id="ajuste_restar" value="restar">
+                                <label class="btn btn-outline-danger" for="ajuste_restar">
+                                    − Restar
+                                </label>
+
+                                <input type="radio" class="btn-check" name="tipo_ajuste" id="ajuste_sumar" value="sumar">
+                                <label class="btn btn-outline-success" for="ajuste_sumar">
+                                    + Sumar
+                                </label>
+                            </div>
                         </div>
 
-                        <div class="row align-items-end g-3">
-
-                            {{-- TIPO DE AJUSTE --}}
-                            <div class="col-md-3">
-                                <label class="form-label fw-semibold">Tipo de ajuste</label>
-                                <div class="btn-group w-100" role="group">
-                                    <input type="radio" class="btn-check" name="tipo_ajuste" id="ajuste_restar" value="restar">
-                                    <label class="btn btn-outline-danger" for="ajuste_restar">
-                                        − Restar
-                                    </label>
-
-                                    <input type="radio" class="btn-check" name="tipo_ajuste" id="ajuste_sumar" value="sumar">
-                                    <label class="btn btn-outline-success" for="ajuste_sumar">
-                                        + Sumar
-                                    </label>
-                                </div>
+                        {{-- CANTIDAD --}}
+                        <div class="col-md-4">
+                            <label class="inv-label">Cantidad</label>
+                            <div class="d-flex align-items-center qty-control">
+                                <button type="button" id="btn_minus" class="btn-qty" data-action="minus" disabled>−</button>
+                                <input type="number" id="ajuste_cantidad" class="form-control ui-input text-center mx-2" value="0">
+                                <button type="button" id="btn_plus" class="btn-qty" data-action="plus" disabled>+</button>
                             </div>
-
-                            {{-- CANTIDAD --}}
-                            <div class="col-md-3">
-                                <label class="form-label fw-semibold">Cantidad</label>
-
-                                <div class="d-flex align-items-center qty-control">
-                                    <button type="button" id="btn_minus" class="btn btn-light btn-qty" data-action="minus" disabled>−</button>
-
-                                    <input type="number"
-                                        id="ajuste_cantidad"
-                                        class="form-control text-center mx-2"
-                                        value="0">
-
-                                    <button type="button" id="btn_plus" class="btn btn-light btn-qty" data-action="plus" disabled>+</button>
-                                </div>
-
-                                <small id="stock_resultante" class="text-muted d-block mt-1">
-                                    Stock resultante: — unidades
-                                </small>
-                            </div>
-
-                            {{-- MOTIVO --}}
-                            <div class="col-md-4">
-                                <label class="form-label fw-semibold">Motivo</label>
-                                <select id="ajuste_motivo" class="form-select">
-                                    <option value="">Seleccionar motivo</option>
-                                    <option value="conteo_fisico">Conteo físico</option>
-                                    <option value="merma">Merma</option>
-                                    <option value="error_registro">Error de registro</option>
-                                    <option value="ajuste_admin">Ajuste administrativo</option>
-                                    <option value="otro">Otro</option>
-                                </select>
-                            </div>
-
+                            <small id="stock_resultante" class="field-help">Stock resultante: — unidades</small>
                         </div>
 
-                        {{-- BOTÓN APLICAR --}}
-                        <div class="text-center mt-4">
-                            <button type="button"
-                                    id="btn_aplicar_ajuste"
-                                    class="btn btn-warning px-4"
-                                    disabled>
-                                <i class="fas fa-save me-1"></i> Aplicar ajuste
-                            </button>
+                        {{-- MOTIVO --}}
+                        <div class="col-md-4">
+                            <label class="inv-label">Motivo</label>
+                            <select id="ajuste_motivo" class="form-select ui-input">
+                                <option value="">Seleccionar motivo</option>
+                                <option value="conteo_fisico">Conteo físico</option>
+                                <option value="merma">Merma</option>
+                                <option value="error_registro">Error de registro</option>
+                                <option value="ajuste_admin">Ajuste administrativo</option>
+                                <option value="otro">Otro</option>
+                            </select>
                         </div>
+                    </div>
 
+                    <div class="d-flex justify-content-end mt-3">
+                        <button type="button" id="btn_aplicar_ajuste" class="ds-btn ds-btn-warning" disabled>
+                            <x-ui.icon name="save" size="15" />
+                            <span>Aplicar ajuste</span>
+                        </button>
                     </div>
                 </div>
 
-
-                <div class="d-flex justify-content-end gap-2 mt-3">
-                    <a href="{{ route('inventario.lotes') }}" class="btn btn-secondary">
+                <div class="inventory-entry-footer">
+                    <a href="{{ route('inventario.lotes') }}" class="btn-soft btn-soft-info">
                         Cancelar
                     </a>
-                    <button class="btn btn-primary">
-                        Guardar cambios
+                    <button type="submit" class="ds-btn ds-btn-primary" id="btnGuardarEdicionLote">
+                        <x-ui.icon name="check" size="15" />
+                        <span>Guardar cambios</span>
                     </button>
                 </div>
             </form>
 
             @if(auth()->user()->esAdmin())
-                <div class="card border-danger mt-4">
-                    <div class="card-header bg-danger bg-opacity-10 fw-semibold">
-                        <i class="fas fa-coins me-2"></i> Corrección del costo de compra
+                <div class="inventory-entry-card mt-4">
+                    <div class="inventory-step">
+                        <span>3</span>
+                        <div><strong>Corrección del costo de compra</strong><small>Recalcula utilidades históricas sin alterar stock ni precio público</small></div>
                     </div>
-                    <div class="card-body">
-                        <div class="alert alert-warning small">
-                            <strong>Esta acción no modifica el stock ni el precio de venta.</strong>
-                            El sistema recalculará la utilidad de las ventas que utilizaron este lote.
-                        </div>
 
-                        <div class="row g-3 mb-3">
-                            <div class="col-md-4">
-                                <span class="text-muted small d-block">Costo actual por unidad</span>
-                                <strong class="fs-5">S/ {{ number_format($lote->precio_compra, 6) }}</strong>
-                            </div>
-                            <div class="col-md-4">
-                                <span class="text-muted small d-block">Unidades vendidas de este lote</span>
-                                <strong class="fs-5">{{ number_format($unidadesVendidas) }}</strong>
-                            </div>
-                            <div class="col-md-4">
-                                <span class="text-muted small d-block">Stock actual / inicial</span>
-                                <strong class="fs-5">{{ $lote->stock_actual }} / {{ $lote->stock_inicial }}</strong>
+                    <div class="ds-alert mb-3" data-variant="danger">
+                        <x-ui.icon name="coins" size="16" />
+                        <span class="small"><strong>Esta acción no modifica el stock ni el precio de venta.</strong> El sistema recalculará la utilidad de las ventas que utilizaron este lote.</span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <div class="ds-kpi" data-tone="info">
+                                <div class="ds-kpi-top"><span class="ds-kpi-label">Costo actual / unidad</span><span class="ds-kpi-icon"><x-ui.icon name="coins" size="16" /></span></div>
+                                <div class="ds-kpi-value ds-num" style="font-size: 1.15rem;">S/ {{ number_format($lote->precio_compra, 6) }}</div>
                             </div>
                         </div>
-
-                        <form method="POST" action="{{ route('lotes.corregir-costo', $lote) }}" data-cost-correction-form>
-                            @csrf
-                            <div class="row g-3 align-items-end">
-                                <div class="col-md-4">
-                                    <label class="form-label fw-semibold" for="nuevo_costo">Nuevo costo por unidad (S/)</label>
-                                    <input type="number" class="form-control @error('nuevo_costo') is-invalid @enderror"
-                                           id="nuevo_costo" name="nuevo_costo" min="0" step="0.000001"
-                                           value="{{ old('nuevo_costo') }}" required>
-                                    @error('nuevo_costo')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                                </div>
-                                <div class="col-md-5">
-                                    <label class="form-label fw-semibold" for="motivo_correccion_costo">Motivo de la corrección</label>
-                                    <input type="text" class="form-control @error('motivo') is-invalid @enderror"
-                                           id="motivo_correccion_costo" name="motivo" maxlength="500"
-                                           value="{{ old('motivo') }}" placeholder="Ejemplo: costo digitado incorrectamente" required>
-                                    @error('motivo')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                                </div>
-                                <div class="col-md-3 d-grid">
-                                    <button type="submit" class="btn btn-danger">
-                                        <i class="fas fa-calculator me-1"></i> Corregir y recalcular
-                                    </button>
-                                </div>
+                        <div class="col-md-4">
+                            <div class="ds-kpi" data-tone="warning">
+                                <div class="ds-kpi-top"><span class="ds-kpi-label">Unidades vendidas</span><span class="ds-kpi-icon"><x-ui.icon name="shopping-bag" size="16" /></span></div>
+                                <div class="ds-kpi-value ds-num" style="font-size: 1.15rem;">{{ number_format($unidadesVendidas) }}</div>
                             </div>
-                        </form>
-
-                        @if($correccionesCosto->isNotEmpty())
-                            <div class="table-responsive mt-4">
-                                <table class="table table-sm align-middle mb-0">
-                                    <thead>
-                                        <tr><th>Fecha</th><th>Costo anterior</th><th>Costo nuevo</th><th>Motivo</th><th>Responsable</th></tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach($correccionesCosto as $correccion)
-                                            <tr>
-                                                <td>{{ \Carbon\Carbon::parse($correccion->created_at)->format('d/m/Y H:i') }}</td>
-                                                <td>S/ {{ number_format($correccion->costo_anterior, 6) }}</td>
-                                                <td>S/ {{ number_format($correccion->costo_nuevo, 6) }}</td>
-                                                <td>{{ $correccion->motivo }}</td>
-                                                <td>{{ $correccion->usuario_nombre ?? 'Usuario eliminado' }}</td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="ds-kpi" data-tone="primary">
+                                <div class="ds-kpi-top"><span class="ds-kpi-label">Stock actual / inicial</span><span class="ds-kpi-icon"><x-ui.icon name="layers" size="16" /></span></div>
+                                <div class="ds-kpi-value ds-num" style="font-size: 1.15rem;">{{ $lote->stock_actual }} / {{ $lote->stock_inicial }}</div>
                             </div>
-                        @endif
+                        </div>
                     </div>
+
+                    <form method="POST" action="{{ route('lotes.corregir-costo', $lote) }}" data-cost-correction-form>
+                        @csrf
+                        <div class="row g-3 align-items-end">
+                            <div class="col-12 col-md-5 col-lg-4">
+                                <label class="inv-label" for="nuevo_costo">Nuevo costo por unidad (S/)</label>
+                                <input type="number" class="form-control ui-input @error('nuevo_costo') is-invalid @enderror"
+                                       id="nuevo_costo" name="nuevo_costo" min="0" step="0.000001"
+                                       value="{{ old('nuevo_costo') }}" required>
+                                @error('nuevo_costo')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12 col-md-7 col-lg-5">
+                                <label class="inv-label" for="motivo_correccion_costo">Motivo de la corrección</label>
+                                <input type="text" class="form-control ui-input @error('motivo') is-invalid @enderror"
+                                       id="motivo_correccion_costo" name="motivo" maxlength="500"
+                                       value="{{ old('motivo') }}" placeholder="Ejemplo: costo digitado incorrectamente" required>
+                                @error('motivo')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12 col-lg-3 d-grid">
+                                <button type="submit" class="ds-btn ds-btn-danger">
+                                    <x-ui.icon name="calculator" size="15" />
+                                    <span>Corregir y recalcular</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    @if($correccionesCosto->isNotEmpty())
+                        <div class="table-responsive ui-scroll mt-4">
+                            <table class="table ui-table table-sm align-middle mb-0">
+                                <thead>
+                                    <tr><th>Fecha</th><th>Costo anterior</th><th>Costo nuevo</th><th>Motivo</th><th>Responsable</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($correccionesCosto as $correccion)
+                                        <tr>
+                                            <td class="ds-num">{{ \Carbon\Carbon::parse($correccion->created_at)->format('d/m/Y H:i') }}</td>
+                                            <td class="ds-num">S/ {{ number_format($correccion->costo_anterior, 6) }}</td>
+                                            <td class="ds-num fw-semibold">S/ {{ number_format($correccion->costo_nuevo, 6) }}</td>
+                                            <td>{{ $correccion->motivo }}</td>
+                                            <td>{{ $correccion->usuario_nombre ?? 'Usuario eliminado' }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
                 </div>
             @endif
-            
+
         </div>
     </div>
 
 </div>
 @endsection
 
-{{-- ===================== STYLES ===================== --}}
-@push('styles')
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_blue.css">
-<link rel="stylesheet" href="{{ asset('css/calendar-theme.css') }}?v={{ filemtime(public_path('css/calendar-theme.css')) }}">
-<link rel="stylesheet" href="{{ asset('css/ajuste_lote.css') }}">
-@endpush
+{{-- ===================== SCRIPTS ===================== --}}
 
 @push('scripts')
 <script>
+document.querySelector('[data-lote-update-form]')?.addEventListener('submit', function (event) {
+    if (this.dataset.submitting === '1') {
+        event.preventDefault();
+        return;
+    }
+    this.dataset.submitting = '1';
+    const btn = document.getElementById('btnGuardarEdicionLote');
+    if (btn) btn.disabled = true;
+});
+
 document.querySelector('[data-cost-correction-form]')?.addEventListener('submit', async function (event) {
+    if (this.dataset.confirmed === '1') return;
     event.preventDefault();
     const nuevoCosto = document.getElementById('nuevo_costo')?.value || '0';
     const result = await Swal.fire({
@@ -327,7 +339,12 @@ document.querySelector('[data-cost-correction-form]')?.addEventListener('submit'
         cancelButtonText: 'Cancelar',
         confirmButtonColor: '#dc3545'
     });
-    if (result.isConfirmed) this.submit();
+    if (result.isConfirmed) {
+        this.dataset.confirmed = '1';
+        const btn = this.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        this.submit();
+    }
 });
 </script>
 <script>

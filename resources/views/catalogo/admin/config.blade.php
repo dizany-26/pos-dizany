@@ -2,7 +2,6 @@
 
 @section('content')
 
-<link rel="stylesheet" href="{{ asset('css/catalogo-admin.css') }}?v={{ filemtime(public_path('css/catalogo-admin.css')) }}">
 
 <div class="container-fluid px-3">
 
@@ -12,7 +11,7 @@
 
         <div class="card-header text-center pt-4">
             <h4 class="mb-0 fw-semibold">
-                <i class="fas fa-store me-2 text-primary"></i>
+                <i data-lucide="store" width="16" height="16" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>
                 Panel de Configuración del Catálogo
             </h4>
         </div>
@@ -79,7 +78,7 @@
 
                             @if(!empty($config->logo))
                                 <div class="mb-2">
-                                    <img src="{{ asset('uploads/config/' . $config->logo) }}" height="60">
+                                    <img src="{{ $config->logoUrl() }}" height="60">
                                 </div>
                             @endif
 
@@ -94,7 +93,7 @@
                 <section class="catalog-social-settings" aria-labelledby="socialSettingsTitle">
                     <div class="catalog-social-settings-head">
                         <div>
-                            <h5 id="socialSettingsTitle"><i class="fas fa-share-nodes"></i> Redes sociales</h5>
+                            <h5 id="socialSettingsTitle"><i data-lucide="globe" width="16" height="16" stroke-width="1.85" class="dz-icon"></i> Redes sociales</h5>
                             <p>Pega el enlace completo. Las redes sin enlace no aparecerán en el catálogo.</p>
                         </div>
                     </div>
@@ -149,7 +148,7 @@
 
                 <div class="text-center mt-4">
                     <button type="submit" class="btn-soft btn-soft-success px-4">
-                        <i class="fas fa-save me-1"></i>
+                        <i data-lucide="save" width="16" height="16" stroke-width="1.85" class="me-1 dz-icon"></i>
                         Guardar Cambios
                     </button>
                 </div>

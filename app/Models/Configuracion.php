@@ -26,6 +26,30 @@ class Configuracion extends Model
         'light_theme' => 'array',
     ];
 
+    public function logoUrl(): ?string
+    {
+        if (! $this->logo) {
+            return null;
+        }
+
+        if (str_starts_with($this->logo, 'http://') || str_starts_with($this->logo, 'https://') || str_starts_with($this->logo, '/')) {
+            return $this->logo;
+        }
+
+        return asset($this->logo);
+    }
+
+    public function initials(): string
+    {
+        $words = preg_split('/\s+/u', trim((string) $this->nombre_empresa), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $initials = collect($words)
+            ->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))
+            ->take(2)
+            ->implode('');
+
+        return $initials !== '' ? $initials : 'EM';
+    }
+
     public static function lightThemeDefaults(): array
     {
         return [

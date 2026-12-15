@@ -2,7 +2,7 @@
 
 @section('header-back')
 <button class="btn-header-back" onclick="history.back()">
-    <i class="fas fa-arrow-left"></i>
+    <i data-lucide="arrow-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
 </button>
 @endsection
 
@@ -12,48 +12,44 @@ Ingreso de inventario
 
 @section('header-buttons')
 <a href="{{ route('inventario.lotes') }}" class="btn-gasto">
-    <i class="fas fa-layer-group"></i>
+    <i data-lucide="layers" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
     <span class="btn-text">Ver inventario</span>
 </a>
 @endsection
 
 @section('content')
-<div class="inventory-entry-shell my-4">
-    <div class="inventory-entry-heading">
-        <div>
-            <span class="inventory-entry-kicker">ABASTECIMIENTO</span>
-            <h2><i class="fas fa-boxes-stacked"></i> Nuevo ingreso de inventario</h2>
-            <p>Registra la compra, crea el lote y actualiza el stock en una sola operación.</p>
-        </div>
-        <div class="inventory-entry-security">
-            <i class="fas fa-shield-halved"></i>
-            <span><strong>Independiente de caja</strong>La compra no altera el efectivo del cajón.</span>
-        </div>
-    </div>
-
-    @if($errors->any())
-        <div class="alert alert-danger rounded-4">
-            <strong>Revisa la información ingresada.</strong>
-            <ul class="mb-0 mt-2">
-                @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
-            </ul>
-        </div>
-    @endif
-
-    <form action="{{ route('inventario.lote.store') }}" method="POST" id="formIngresoInventario">
+<div class="inventory-entry-shell inventory-entry-unified my-3">
+    <form action="{{ route('inventario.lote.store') }}" method="POST" id="formIngresoInventario" class="card ui-card container-card p-0 inventory-unified-card">
         @csrf
         <input type="hidden" name="request_key" value="{{ old('request_key', (string) \Illuminate\Support\Str::uuid()) }}">
 
-        <section class="inventory-entry-card">
-            <div class="inventory-step">
-                <span>1</span>
-                <div><strong>Documento de compra</strong><small>Proveedor, comprobante y condición de pago</small></div>
-            </div>
+        <div class="card-header text-center inventory-unified-header">
+            <h4 class="mb-0 fw-semibold d-inline-flex align-items-center justify-content-center gap-2">
+                <i data-lucide="boxes" width="17" height="17" stroke-width="1.85" class="text-primary dz-icon"></i>
+                <span>Nuevo ingreso de inventario</span>
+            </h4>
+        </div>
+
+        <div class="card-body inventory-unified-body">
+            @if($errors->any())
+                <div class="alert alert-danger rounded-4 mb-3">
+                    <strong>Revisa la información ingresada.</strong>
+                    <ul class="mb-0 mt-2">
+                        @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <section class="inventory-entry-card">
+                <div class="inventory-step">
+                    <span>1</span>
+                    <div><strong>Documento de compra</strong><small>Proveedor, comprobante y condición de pago</small></div>
+                </div>
 
             @if(!empty($compraEnCurso))
                 <div class="alert alert-primary d-flex flex-wrap justify-content-between align-items-center gap-2 rounded-4 mb-3">
-                    <div><i class="fas fa-link me-2"></i><strong>Compra en curso.</strong> Los datos del documento se conservarán al agregar otro producto.</div>
-                    <button type="submit" formnovalidate formaction="{{ route('inventario.compra-en-curso.limpiar') }}" formmethod="POST" class="btn-soft inventory-new-purchase-btn"><i class="fas fa-file-circle-plus"></i> Nueva compra</button>
+                    <div><i data-lucide="link-2" width="15" height="15" stroke-width="1.85" class="me-2 dz-icon"></i><strong>Compra en curso.</strong> Los datos del documento se conservarán al agregar otro producto.</div>
+                    <button type="submit" formnovalidate formaction="{{ route('inventario.compra-en-curso.limpiar') }}" formmethod="POST" class="btn-soft inventory-new-purchase-btn"><i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Nueva compra</button>
                 </div>
             @endif
 
@@ -72,7 +68,7 @@ Ingreso de inventario
                             @endforeach
                         </select>
                         <button type="button" class="btn-soft btn-soft-success btn-soft-icon" title="Nuevo proveedor" aria-label="Nuevo proveedor" data-bs-toggle="modal" data-bs-target="#modalProveedorInventario">
-                            <i class="fas fa-plus"></i>
+                            <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                         </button>
                     </div>
                     <small class="field-help">Obligatorio si la compra queda pendiente de pago.</small>
@@ -107,15 +103,15 @@ Ingreso de inventario
                 <div class="col-md-6">
                     <label class="inv-label d-block">Condición de pago</label>
                     <div class="payment-choice">
-                        <label>
+                        <label class="payment-choice-paid">
                             <input type="radio" name="condicion_pago" value="contado"
                                 @checked(old('condicion_pago', data_get($compraEnCurso, 'condicion_pago', 'contado')) === 'contado')>
-                            <span><i class="fas fa-circle-check"></i><strong>Pagado</strong><small>La compra ya fue cancelada</small></span>
+                            <span><i data-lucide="check-circle-2" width="16" height="16" stroke-width="2" class="dz-icon"></i><strong>Pagado</strong></span>
                         </label>
-                        <label>
+                        <label class="payment-choice-credit">
                             <input type="radio" name="condicion_pago" value="credito"
                                 @checked(old('condicion_pago', data_get($compraEnCurso, 'condicion_pago')) === 'credito')>
-                            <span><i class="fas fa-clock"></i><strong>Por pagar</strong><small>Se registrará como deuda</small></span>
+                            <span><i data-lucide="clock" width="16" height="16" stroke-width="2" class="dz-icon"></i><strong>Por pagar</strong></span>
                         </label>
                     </div>
                 </div>
@@ -147,7 +143,7 @@ Ingreso de inventario
             </div>
 
             <div class="row g-3">
-                <div class="col-lg-5">
+                <div class="col-12 col-xl-6">
                     <label class="inv-label">Producto</label>
                     <div class="inventory-select-row">
                         <select name="producto_id" id="producto-select" class="form-select ui-input" required>
@@ -158,7 +154,7 @@ Ingreso de inventario
                                     data-precio-unidad="{{ $producto->precio_venta }}"
                                     data-precio-paquete="{{ $producto->precio_paquete }}"
                                     data-precio-caja="{{ $producto->precio_caja }}"
-                                    data-stock-minimo="{{ $producto->stock_minimo ?? 10 }}"
+                                    data-stock-minimo="{{ $producto->lotes_exists ? ($producto->stock_minimo ?? 0) : '' }}"
                                     data-descripcion="{{ \Illuminate\Support\Str::limit($producto->descripcion, 45) }}"
                                     @selected(old('producto_id') == $producto->id)>
                                     {{ $producto->nombre }}
@@ -166,12 +162,12 @@ Ingreso de inventario
                             @endforeach
                         </select>
                         <button type="button" class="btn-soft btn-soft-primary btn-soft-icon" title="Nuevo producto" aria-label="Nuevo producto" data-bs-toggle="modal" data-bs-target="#modalProductoInventario">
-                            <i class="fas fa-plus"></i>
+                            <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                         </button>
                     </div>
                 </div>
 
-                <div class="col-md-4 col-lg-2">
+                <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
                     <label class="inv-label" for="stock_inicial">Cantidad recibida</label>
                     <div class="input-group">
                         <input type="number" name="stock_inicial" id="stock_inicial"
@@ -181,7 +177,7 @@ Ingreso de inventario
                     </div>
                 </div>
 
-                <div class="col-md-4 col-lg-2">
+                <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
                     <label class="inv-label" for="precio_compra">Costo por unidad</label>
                     <div class="input-group">
                         <span class="input-group-text">S/</span>
@@ -191,7 +187,7 @@ Ingreso de inventario
                     </div>
                 </div>
 
-                <div class="col-md-4 col-lg-3" id="grupo-vencimiento" style="display:none;">
+                <div class="col-12 col-lg-4 col-xl-4" id="grupo-vencimiento" style="display:none;">
                     <label class="inv-label">Vencimiento del producto</label>
                     <input type="text" name="fecha_vencimiento"
                         class="form-control ui-input date-vencimiento"
@@ -201,11 +197,11 @@ Ingreso de inventario
                 </div>
             </div>
 
-            <div class="purchase-summary mt-4">
+            <div class="purchase-summary mt-3">
                 <span><small>Cantidad</small><strong id="resumenCantidad">0 unds.</strong></span>
-                <i class="fas fa-xmark"></i>
+                <i data-lucide="x" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                 <span><small>Costo unitario</small><strong id="resumenCosto">S/ 0.00</strong></span>
-                <i class="fas fa-equals"></i>
+                <i data-lucide="calculator" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                 <span class="purchase-summary-total"><small>Total de compra</small><strong id="resumenTotal">S/ 0.00</strong></span>
             </div>
         </section>
@@ -252,6 +248,9 @@ Ingreso de inventario
                             value="{{ old('precio_caja') }}">
                     </div>
                 </div>
+            </div>
+
+            <div class="row g-3 align-items-end mt-1 inventory-pricing-options">
                 <div class="col-lg-4">
                     <input type="hidden" name="actualizar_precio_producto" value="0">
                     <label class="inventory-switch">
@@ -265,23 +264,23 @@ Ingreso de inventario
                     <label class="inv-label" for="stock_minimo">Alerta de stock bajo</label>
                     <div class="input-group">
                         <input type="number" name="stock_minimo" id="stock_minimo" class="form-control ui-input"
-                            min="0" step="1" value="{{ old('stock_minimo', 10) }}" required>
+                            min="0" step="1" placeholder="0" value="{{ old('stock_minimo') }}">
                         <span class="input-group-text">unds.</span>
                     </div>
-                    <small class="field-help">Se alertará cuando el stock total llegue a esta cantidad.</small>
                 </div>
                 <div class="col-lg-4">
-                    <label class="inv-label">Observación de la compra</label>
-                    <input type="text" name="observaciones_compra" class="form-control ui-input"
+                    <label class="inv-label" for="observaciones_compra">Observación de la compra</label>
+                    <input type="text" name="observaciones_compra" id="observaciones_compra" class="form-control ui-input"
                         maxlength="500" placeholder="Opcional" value="{{ old('observaciones_compra', data_get($compraEnCurso, 'observaciones_compra')) }}">
                 </div>
             </div>
         </section>
+        </div>
 
-        <div class="inventory-entry-footer">
+        <div class="card-footer inventory-unified-footer">
             <a href="{{ route('inventario.resumen') }}" class="btn-soft btn-soft-info">Cancelar</a>
             <button type="submit" class="btn-soft btn-soft-success px-4" id="btnGuardarIngreso">
-                <i class="fas fa-check me-2"></i>Registrar ingreso
+                <i data-lucide="check" width="15" height="15" stroke-width="1.85" class="me-2 dz-icon"></i>Registrar ingreso
             </button>
         </div>
     </form>
@@ -291,19 +290,19 @@ Ingreso de inventario
     <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
         <form id="formNuevoProveedor" class="modal-content" action="{{ route('proveedores.store') }}" method="POST">
             @csrf
-            <div class="modal-header"><h5 class="modal-title"><i class="fas fa-truck me-2 text-success"></i>Nuevo proveedor</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-header"><h5 class="modal-title"><i data-lucide="truck" width="15" height="15" stroke-width="1.85" class="me-2 text-success dz-icon"></i>Nuevo proveedor</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
             <div class="modal-body provider-modal-body">
                 <div class="alert alert-danger d-none inventory-modal-error" role="alert"></div>
                 <section class="provider-form-section">
-                    <div class="provider-section-heading"><span class="provider-section-icon"><i class="fas fa-id-card"></i></span><div><strong>Identificación del proveedor</strong><small>Consulta el documento para completar sus datos automáticamente.</small></div></div>
+                    <div class="provider-section-heading"><span class="provider-section-icon"><i data-lucide="file-text" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></span><div><strong>Identificación del proveedor</strong><small>Consulta el documento para completar sus datos automáticamente.</small></div></div>
                     <div class="row g-3">
                         <div class="col-md-4"><label class="form-label" for="inv-proveedor-tipo">Tipo de documento</label><select id="inv-proveedor-tipo" name="tipo_documento" class="form-select ui-input" required><option value="RUC">RUC</option><option value="DNI">DNI</option><option value="OTRO">OTRO</option></select></div>
-                        <div class="col-md-8"><label class="form-label" for="inv-proveedor-documento">Número de documento</label><div class="input-group provider-document-input"><input id="inv-proveedor-documento" name="numero_documento" class="form-control ui-input" maxlength="11" autocomplete="off" required><button type="button" id="inv-consultar-proveedor" class="btn btn-primary"><i class="fas fa-search"></i><span>Consultar</span></button></div><div id="inv-proveedor-estado" class="provider-query-status" aria-live="polite"></div></div>
-                        <div class="col-12"><label class="form-label" for="inv-proveedor-nombre">Razón social o nombre</label><div class="input-icon-field"><i class="fas fa-building"></i><input id="inv-proveedor-nombre" name="nombre" class="form-control ui-input" maxlength="150" required></div></div>
+                        <div class="col-md-8"><label class="form-label" for="inv-proveedor-documento">Número de documento</label><div class="input-group provider-document-input"><input id="inv-proveedor-documento" name="numero_documento" class="form-control ui-input" maxlength="11" autocomplete="off" required><button type="button" id="inv-consultar-proveedor" class="ds-btn ds-btn-primary"><i data-lucide="search" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Consultar</span></button></div><div id="inv-proveedor-estado" class="provider-query-status" aria-live="polite"></div></div>
+                        <div class="col-12"><label class="form-label" for="inv-proveedor-nombre">Razón social o nombre</label><div class="input-icon-field"><i data-lucide="building" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><input id="inv-proveedor-nombre" name="nombre" class="form-control ui-input" maxlength="150" required></div></div>
                     </div>
                 </section>
                 <section class="provider-form-section">
-                    <div class="provider-section-heading"><span class="provider-section-icon provider-section-icon-green"><i class="fas fa-address-book"></i></span><div><strong>Datos de contacto</strong><small>Información para comunicarse con el proveedor.</small></div></div>
+                    <div class="provider-section-heading"><span class="provider-section-icon provider-section-icon-green"><i data-lucide="users" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></span><div><strong>Datos de contacto</strong><small>Información para comunicarse con el proveedor.</small></div></div>
                     <div class="row g-3">
                         <div class="col-md-6"><label class="form-label">Persona de contacto</label><input name="contacto" class="form-control ui-input" maxlength="255"></div>
                         <div class="col-md-6"><label class="form-label">Teléfono</label><input name="telefono" type="tel" class="form-control ui-input" maxlength="30"></div>
@@ -321,7 +320,7 @@ Ingreso de inventario
     <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
         <form id="formProductoInventario" class="modal-content" action="{{ route('productos.store') }}" method="POST">
             @csrf
-            <div class="modal-header"><h5 class="modal-title"><i class="fas fa-box-open me-2 text-primary"></i>Nuevo producto</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-header"><h5 class="modal-title"><i data-lucide="package" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>Nuevo producto</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
             <div class="modal-body">
                 <div class="alert alert-danger d-none inventory-modal-error" role="alert"></div>
                 <div class="row g-3">
@@ -329,10 +328,10 @@ Ingreso de inventario
                     <div class="col-md-4"><label class="form-label" for="inv-producto-nombre">Nombre</label><input id="inv-producto-nombre" name="nombre" class="form-control ui-input" maxlength="255" required></div>
                     <div class="col-md-4"><label class="form-label">Ubicación</label><input name="ubicacion" class="form-control ui-input" maxlength="255"></div>
                     <div class="col-12"><label class="form-label">Descripción</label><textarea name="descripcion" class="form-control ui-input" rows="2"></textarea></div>
-                    <div class="col-12"><div class="ui-section-box p-3 rounded-4 border"><div class="ui-section-title mb-2"><i class="fas fa-layer-group me-2 text-primary"></i>Presentaciones</div><label class="form-check-label d-block mb-2"><input type="checkbox" class="form-check-input me-2" checked disabled>Unidad (siempre disponible)</label><label class="form-check-label me-4"><input type="checkbox" id="inv-chk-paquete" class="form-check-input me-2">Paquete</label><label class="form-check-label"><input type="checkbox" id="inv-chk-caja" class="form-check-input me-2">Caja</label><div class="row g-3 mt-1"><div class="col-md-4 d-none" id="inv-grupo-paquete"><label class="form-label">Unidades por paquete</label><input name="unidades_por_paquete" type="number" min="1" class="form-control ui-input"></div><div class="col-md-4 d-none" id="inv-grupo-paquetes-caja"><label class="form-label">Paquetes por caja</label><input name="paquetes_por_caja" type="number" min="1" class="form-control ui-input"></div><div class="col-md-4 d-none" id="inv-grupo-caja-directa"><label class="form-label">Unidades por caja</label><input name="unidades_por_caja" type="number" min="1" class="form-control ui-input"></div></div></div></div>
+                    <div class="col-12"><div class="ui-section-box p-3 rounded-4 border"><div class="ui-section-title mb-2"><i data-lucide="layers" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>Presentaciones</div><label class="form-check-label d-block mb-2"><input type="checkbox" class="form-check-input me-2" checked disabled>Unidad (siempre disponible)</label><label class="form-check-label me-4"><input type="checkbox" id="inv-chk-paquete" class="form-check-input me-2">Paquete</label><label class="form-check-label"><input type="checkbox" id="inv-chk-caja" class="form-check-input me-2">Caja</label><div class="row g-3 mt-1"><div class="col-md-4 d-none" id="inv-grupo-paquete"><label class="form-label">Unidades por paquete</label><input name="unidades_por_paquete" type="number" min="1" class="form-control ui-input"></div><div class="col-md-4 d-none" id="inv-grupo-paquetes-caja"><label class="form-label">Paquetes por caja</label><input name="paquetes_por_caja" type="number" min="1" class="form-control ui-input"></div><div class="col-md-4 d-none" id="inv-grupo-caja-directa"><label class="form-label">Unidades por caja</label><input name="unidades_por_caja" type="number" min="1" class="form-control ui-input"></div></div></div></div>
                     <div class="col-md-4"><label class="form-check-label"><input type="checkbox" name="maneja_vencimiento" value="1" class="form-check-input me-2">Maneja fecha de vencimiento</label></div>
-                    <div class="col-md-4"><label class="form-label d-flex justify-content-between align-items-center">Categoría <button type="button" class="btn-soft btn-soft-primary btn-soft-icon" data-inv-nuevo-param="categoria" title="Nueva categoría"><i class="fas fa-plus"></i></button></label><select id="inv-producto-categoria" name="categoria_id" class="form-select ui-input" required><option value="">Seleccionar...</option>@foreach($categorias as $categoria)<option value="{{ $categoria->id }}">{{ $categoria->nombre }}</option>@endforeach</select></div>
-                    <div class="col-md-4"><label class="form-label d-flex justify-content-between align-items-center">Marca <button type="button" class="btn-soft btn-soft-primary btn-soft-icon" data-inv-nuevo-param="marca" title="Nueva marca"><i class="fas fa-plus"></i></button></label><select id="inv-producto-marca" name="marca_id" class="form-select ui-input"><option value="">Seleccionar...</option>@foreach($marcas as $marca)<option value="{{ $marca->id }}">{{ $marca->nombre }}</option>@endforeach</select></div>
+                    <div class="col-md-4"><label class="form-label d-flex justify-content-between align-items-center">Categoría <button type="button" class="btn-soft btn-soft-primary btn-soft-icon" data-inv-nuevo-param="categoria" title="Nueva categoría"><i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></button></label><select id="inv-producto-categoria" name="categoria_id" class="form-select ui-input" required><option value="">Seleccionar...</option>@foreach($categorias as $categoria)<option value="{{ $categoria->id }}">{{ $categoria->nombre }}</option>@endforeach</select></div>
+                    <div class="col-md-4"><label class="form-label d-flex justify-content-between align-items-center">Marca <button type="button" class="btn-soft btn-soft-primary btn-soft-icon" data-inv-nuevo-param="marca" title="Nueva marca"><i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></button></label><select id="inv-producto-marca" name="marca_id" class="form-select ui-input"><option value="">Seleccionar...</option>@foreach($marcas as $marca)<option value="{{ $marca->id }}">{{ $marca->nombre }}</option>@endforeach</select></div>
                     <div class="col-md-4"><label class="form-label">Imagen principal</label><input name="imagen" type="file" accept="image/*" class="form-control ui-input"><img id="inv-producto-imagen-preview" class="ui-product-preview d-none mt-2" alt="Vista previa de imagen"></div>
                     <div class="col-md-4"><label class="form-label">Imágenes adicionales del catálogo</label><input name="imagenes_catalogo[]" type="file" accept="image/*" multiple class="form-control ui-input"><small class="text-muted">Máximo 2 imágenes.</small></div>
                     <div class="col-md-4"><label class="form-check-label d-block mb-2"><input type="checkbox" name="activo" value="1" class="form-check-input me-2" checked>Activo</label><label class="form-check-label"><input type="checkbox" name="visible_en_catalogo" value="1" class="form-check-input me-2" checked>Visible en catálogo</label></div>
@@ -344,16 +343,6 @@ Ingreso de inventario
     </div>
 </div>
 @endsection
-
-@push('styles')
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_blue.css">
-<link rel="stylesheet" href="{{ asset('css/calendar-theme.css') }}?v={{ filemtime(public_path('css/calendar-theme.css')) }}">
-<link rel="stylesheet" href="{{ asset('css/lote.css') }}?v={{ filemtime(public_path('css/lote.css')) }}">
-<link rel="stylesheet" href="{{ asset('css/proveedor.css') }}?v={{ filemtime(public_path('css/proveedor.css')) }}">
-<link rel="stylesheet" href="{{ asset('css/crear_productos.css') }}?v={{ filemtime(public_path('css/crear_productos.css')) }}">
-@endpush
 
 @push('scripts')
 <script>
@@ -372,7 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
         inventorySubmitting = true;
         inventorySubmit.disabled = true;
         inventorySubmit.setAttribute('aria-disabled', 'true');
-        inventorySubmit.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Registrando...';
+        inventorySubmit.innerHTML = '<i data-lucide="loader-2" width="15" height="15" stroke-width="1.85" class="spin me-2 dz-icon"></i>Registrando...';
     });
 
     flatpickr('.date-ingreso', { locale: 'es', dateFormat: 'Y-m-d', altInput: true, altFormat: 'd F Y', disableMobile: true });
@@ -383,10 +372,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const detail = option.element.dataset.descripcion || option.element.dataset.doc || '';
         return $(`<div class="select-rich"><strong>${option.text}</strong>${detail ? `<small>${detail}</small>` : ''}</div>`);
     };
+    const formatSelection = option => {
+        if (!option.id) return option.text;
+        return $(`<span class="select-rich-selected" title="${option.text}">${option.text}</span>`);
+    };
     $('#producto-select, #proveedor-select').select2({
         width: '100%', allowClear: true, placeholder: 'Seleccionar...',
         templateResult: formatOption,
-        templateSelection: formatOption, escapeMarkup: markup => markup
+        templateSelection: formatSelection,
+        dropdownCssClass: 'ui-modern-select-dropdown',
+        escapeMarkup: markup => markup
     });
 
     $('#metodo_pago').select2({
@@ -395,6 +390,16 @@ document.addEventListener('DOMContentLoaded', () => {
         placeholder: 'Seleccionar...',
         minimumResultsForSearch: Infinity
     });
+
+    const unifiedBody = document.querySelector('.inventory-unified-body');
+    unifiedBody?.addEventListener('scroll', () => {
+        ['#proveedor-select', '#producto-select', '#tipo_comprobante', '#metodo_pago'].forEach(selector => {
+            const $select = $(selector);
+            if ($select.data('select2')) {
+                $select.select2('close');
+            }
+        });
+    }, { passive: true });
 
     $('#producto-select, #proveedor-select').on('select2:open', function () {
         const buscador = document.querySelector('.select2-container--open .select2-search__field');
@@ -608,8 +613,45 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    document.getElementById('formProductoInventario').addEventListener('submit', event => {
+    const formProductoInv = document.getElementById('formProductoInventario');
+    const invProdNombre = document.getElementById('inv-producto-nombre');
+    const invProdDescripcion = formProductoInv.querySelector('[name="descripcion"]');
+
+    const actualizarSinMoverCursorInv = (campo, transformar) => {
+        const inicio = campo.selectionStart;
+        const fin = campo.selectionEnd;
+        const valorNormalizado = transformar(campo.value);
+
+        if (campo.value !== valorNormalizado) {
+            campo.value = valorNormalizado;
+            if (document.activeElement === campo && inicio !== null && fin !== null) {
+                campo.setSelectionRange(inicio, fin);
+            }
+        }
+    };
+
+    const normalizarInvNombre = () => {
+        if (invProdNombre) {
+            actualizarSinMoverCursorInv(invProdNombre, valor => valor.toLocaleUpperCase('es-PE'));
+        }
+    };
+
+    const normalizarInvDescripcion = () => {
+        if (invProdDescripcion) {
+            actualizarSinMoverCursorInv(invProdDescripcion, valor => {
+                const texto = valor.toLocaleLowerCase('es-PE');
+                return texto.replace(/\p{L}/u, letra => letra.toLocaleUpperCase('es-PE'));
+            });
+        }
+    };
+
+    invProdNombre?.addEventListener('input', normalizarInvNombre);
+    invProdDescripcion?.addEventListener('input', normalizarInvDescripcion);
+
+    formProductoInv.addEventListener('submit', event => {
         event.preventDefault();
+        normalizarInvNombre();
+        normalizarInvDescripcion();
         const form = event.currentTarget;
         const paquete = Number(form.elements['unidades_por_paquete'].value || 0);
         const paquetesCaja = Number(form.elements['paquetes_por_caja'].value || 0);
@@ -628,26 +670,42 @@ document.addEventListener('DOMContentLoaded', () => {
             option.dataset.precioUnidad = producto.precio_venta || '';
             option.dataset.precioPaquete = producto.precio_paquete || '';
             option.dataset.precioCaja = producto.precio_caja || '';
-            option.dataset.stockMinimo = producto.stock_minimo || '10';
+            option.dataset.stockMinimo = '';
             option.dataset.descripcion = producto.descripcion || '';
             $('#producto-select').append(option).trigger('change');
         });
     });
 
-    function syncProduct() {
+    const initialOldValues = {
+        precioUnidad: @json(old('precio_unidad') !== null),
+        precioPaquete: @json(old('precio_paquete') !== null),
+        precioCaja: @json(old('precio_caja') !== null),
+        stockMinimo: @json(old('stock_minimo') !== null),
+    };
+
+    function syncProduct(preserveOld = false) {
         const option = product.options[product.selectedIndex];
         const expiryInput = document.querySelector('[name="fecha_vencimiento"]');
+        const stockMinimoInput = document.getElementById('stock_minimo');
         if (!option?.value) {
             document.getElementById('grupo-vencimiento').style.display = 'none';
             expiryInput.required = false;
-            document.getElementById('input_precio_unidad').value = '';
-            document.getElementById('chk_precio_paquete').checked = false;
-            document.getElementById('grupoPrecioPaquete').classList.add('d-none');
-            document.getElementById('input_precio_paquete').value = '';
-            document.getElementById('chk_precio_caja').checked = false;
-            document.getElementById('grupoPrecioCaja').classList.add('d-none');
-            document.getElementById('input_precio_caja').value = '';
-            document.getElementById('stock_minimo').value = '10';
+            if (!preserveOld || !initialOldValues.precioUnidad) {
+                document.getElementById('input_precio_unidad').value = '';
+            }
+            if (!preserveOld || !initialOldValues.precioPaquete) {
+                document.getElementById('chk_precio_paquete').checked = false;
+                document.getElementById('grupoPrecioPaquete').classList.add('d-none');
+                document.getElementById('input_precio_paquete').value = '';
+            }
+            if (!preserveOld || !initialOldValues.precioCaja) {
+                document.getElementById('chk_precio_caja').checked = false;
+                document.getElementById('grupoPrecioCaja').classList.add('d-none');
+                document.getElementById('input_precio_caja').value = '';
+            }
+            if (!preserveOld || !initialOldValues.stockMinimo) {
+                stockMinimoInput.value = '';
+            }
             return;
         }
         const hasExpiry = Number(option.dataset.vencimiento) === 1;
@@ -655,21 +713,29 @@ document.addEventListener('DOMContentLoaded', () => {
         expiryInput.required = hasExpiry;
         if (!hasExpiry) expiryInput.value = '';
 
-        document.getElementById('input_precio_unidad').value = option.dataset.precioUnidad || '';
-        document.getElementById('stock_minimo').value = option.dataset.stockMinimo || '10';
+        if (!preserveOld || !initialOldValues.precioUnidad) {
+            document.getElementById('input_precio_unidad').value = option.dataset.precioUnidad || '';
+        }
+        if (!preserveOld || !initialOldValues.stockMinimo) {
+            stockMinimoInput.value = option.dataset.stockMinimo ?? '';
+        }
 
         const packagePrice = option.dataset.precioPaquete;
         const boxPrice = option.dataset.precioCaja;
         const hasPackagePrice = Number(packagePrice) > 0;
         const hasBoxPrice = Number(boxPrice) > 0;
 
-        document.getElementById('chk_precio_paquete').checked = hasPackagePrice;
-        document.getElementById('grupoPrecioPaquete').classList.toggle('d-none', !hasPackagePrice);
-        document.getElementById('input_precio_paquete').value = hasPackagePrice ? packagePrice : '';
+        if (!preserveOld || !initialOldValues.precioPaquete) {
+            document.getElementById('chk_precio_paquete').checked = hasPackagePrice;
+            document.getElementById('grupoPrecioPaquete').classList.toggle('d-none', !hasPackagePrice);
+            document.getElementById('input_precio_paquete').value = hasPackagePrice ? packagePrice : '';
+        }
 
-        document.getElementById('chk_precio_caja').checked = hasBoxPrice;
-        document.getElementById('grupoPrecioCaja').classList.toggle('d-none', !hasBoxPrice);
-        document.getElementById('input_precio_caja').value = hasBoxPrice ? boxPrice : '';
+        if (!preserveOld || !initialOldValues.precioCaja) {
+            document.getElementById('chk_precio_caja').checked = hasBoxPrice;
+            document.getElementById('grupoPrecioCaja').classList.toggle('d-none', !hasBoxPrice);
+            document.getElementById('input_precio_caja').value = hasBoxPrice ? boxPrice : '';
+        }
     }
 
     function syncPayment() {
@@ -688,7 +754,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('resumenTotal').textContent = `S/ ${(units * unitCost).toFixed(2)}`;
     }
 
-    $('#producto-select').on('change', syncProduct);
+    $('#producto-select').on('change', () => syncProduct(false));
     document.querySelectorAll('[name="condicion_pago"]').forEach(input => input.addEventListener('change', syncPayment));
     [quantity, cost].forEach(input => input.addEventListener('input', syncTotal));
 
@@ -700,7 +766,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-    syncProduct();
+    syncProduct(true);
     syncReceipt();
     syncPayment();
     syncTotal();

@@ -1,13 +1,10 @@
 @extends('layouts.app')
 
-@push('styles')
-    <link href="{{ asset('css/proveedor.css') }}?v={{ filemtime(public_path('css/proveedor.css')) }}" rel="stylesheet" />
-@endpush
 
 {{-- BOTÓN ATRÁS --}}
 @section('header-back')
 <button class="btn-header-back" onclick="history.back()">
-    <i class="fas fa-arrow-left"></i>
+    <i data-lucide="arrow-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
 </button>
 @endsection
 
@@ -21,7 +18,7 @@ Proveedores
 <button class="btn-gasto"
         data-bs-toggle="modal"
         data-bs-target="#modalProveedor">
-    <i class="fas fa-plus me-1"></i>
+    <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="me-1 dz-icon"></i>
     Nuevo proveedor
 </button>
 @endsection
@@ -31,7 +28,7 @@ Proveedores
 
         <div class="card-header text-center pt-4">
             <h4 class="mb-0 fw-semibold">
-                    <i class="fas fa-industry me-2 text-primary"></i>
+                    <i data-lucide="factory" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>
                     Lista de Proveedores
             </h4>
         </div>
@@ -41,7 +38,7 @@ Proveedores
         {{-- BUSCADOR --}}
         <div class="d-flex justify-content-center mb-4">
             <div class="ui-search-wrapper">
-                <i class="fas fa-search ui-search-icon"></i>
+                <i data-lucide="search" width="15" height="15" stroke-width="1.85" class="ui-search-icon dz-icon"></i>
                 <input type="text"
                     id="searchProveedor"
                     class="form-control ui-input ui-search-input"
@@ -102,7 +99,7 @@ Proveedores
                                                 data-id="{{ $proveedor->id }}"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditarProveedor">
-                                            <i class="fas fa-pen"></i>
+                                            <i data-lucide="pencil" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                         </button>
                                     </div>
                                 </td>
@@ -124,13 +121,13 @@ Proveedores
 
 {{-- ================= MODAL ================= --}}
 <div class="modal fade" id="modalProveedor" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <form action="{{ route('proveedores.store') }}" method="POST" class="modal-content" id="formNuevoProveedor">
             @csrf
 
             <div class="modal-header">
                 <h5 class="modal-title">
-                    <i class="fas fa-plus-circle me-2 text-primary"></i>
+                    <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>
                     Nuevo Proveedor
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -139,7 +136,7 @@ Proveedores
             <div class="modal-body provider-modal-body">
                 <section class="provider-form-section">
                     <div class="provider-section-heading">
-                        <span class="provider-section-icon"><i class="fas fa-id-card"></i></span>
+                        <span class="provider-section-icon"><i data-lucide="file-text" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></span>
                         <div>
                             <strong>Identificación del proveedor</strong>
                             <small>Consulta el documento para completar sus datos automáticamente.</small>
@@ -162,8 +159,8 @@ Proveedores
                                 <input type="text" name="numero_documento" id="proveedor_numero_documento"
                                     class="form-control ui-input" inputmode="numeric" autocomplete="off"
                                     maxlength="11" placeholder="Ingresa 11 dígitos" required>
-                                <button type="button" class="btn btn-primary" id="btnConsultarProveedor">
-                                    <i class="fas fa-search"></i>
+                                <button type="button" class="ds-btn ds-btn-primary" id="btnConsultarProveedor">
+                                    <i data-lucide="search" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                     <span>Consultar</span>
                                 </button>
                             </div>
@@ -173,7 +170,7 @@ Proveedores
                         <div class="col-12">
                             <label class="form-label" for="proveedor_nombre">Razón social o nombre</label>
                             <div class="input-icon-field">
-                                <i class="fas fa-building"></i>
+                                <i data-lucide="building" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                 <input type="text" name="nombre" id="proveedor_nombre"
                                     class="form-control ui-input" placeholder="Nombre del proveedor" required>
                             </div>
@@ -183,7 +180,7 @@ Proveedores
 
                 <section class="provider-form-section">
                     <div class="provider-section-heading">
-                        <span class="provider-section-icon provider-section-icon-green"><i class="fas fa-address-book"></i></span>
+                        <span class="provider-section-icon provider-section-icon-green"><i data-lucide="users" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></span>
                         <div>
                             <strong>Datos de contacto</strong>
                             <small>Información para comunicarse con el proveedor.</small>
@@ -223,7 +220,7 @@ Proveedores
                 </button>
 
                 <button type="submit" class="btn-soft btn-soft-success" id="btnGuardarProveedor">
-                    <i class="fas fa-save me-1"></i>
+                    <i data-lucide="save" width="15" height="15" stroke-width="1.85" class="me-1 dz-icon"></i>
                     Guardar proveedor
                 </button>
             </div>
@@ -234,7 +231,7 @@ Proveedores
 
 {{-- ================= MODAL EDITAR ================= --}}
 <div class="modal fade" id="modalEditarProveedor" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
 
         <form method="POST" id="formEditarProveedor" class="modal-content">
             @csrf
@@ -242,7 +239,7 @@ Proveedores
 
             <div class="modal-header">
                 <h5 class="modal-title">
-                    <i class="fas fa-pen me-2 text-primary"></i>
+                    <i data-lucide="pencil" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>
                     Editar Proveedor
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -253,7 +250,7 @@ Proveedores
 
                 <section class="provider-form-section">
                     <div class="provider-section-heading">
-                        <span class="provider-section-icon"><i class="fas fa-id-card"></i></span>
+                        <span class="provider-section-icon"><i data-lucide="file-text" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></span>
                         <div>
                             <strong>Identificación del proveedor</strong>
                             <small>Verifica o actualiza la información usando el documento.</small>
@@ -275,8 +272,8 @@ Proveedores
                             <div class="input-group provider-document-input">
                                 <input type="text" id="edit_numero_documento" name="numero_documento"
                                     class="form-control ui-input" inputmode="numeric" autocomplete="off" required>
-                                <button type="button" class="btn btn-primary" id="btnConsultarProveedorEdit">
-                                    <i class="fas fa-search"></i>
+                                <button type="button" class="ds-btn ds-btn-primary" id="btnConsultarProveedorEdit">
+                                    <i data-lucide="search" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                     <span>Consultar</span>
                                 </button>
                             </div>
@@ -286,7 +283,7 @@ Proveedores
                         <div class="col-md-9">
                             <label class="form-label">Razón social o nombre</label>
                             <div class="input-icon-field">
-                                <i class="fas fa-building"></i>
+                                <i data-lucide="building" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                 <input type="text" id="edit_nombre" name="nombre" class="form-control ui-input" required>
                             </div>
                         </div>
@@ -303,7 +300,7 @@ Proveedores
 
                 <section class="provider-form-section">
                     <div class="provider-section-heading">
-                        <span class="provider-section-icon provider-section-icon-green"><i class="fas fa-address-book"></i></span>
+                        <span class="provider-section-icon provider-section-icon-green"><i data-lucide="users" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></span>
                         <div>
                             <strong>Datos de contacto</strong>
                             <small>Actualiza los medios de contacto y la dirección fiscal.</small>
@@ -449,7 +446,7 @@ Proveedores
                 consultaEstado.className = 'provider-query-status is-error';
             } finally {
                 btnConsultar.disabled = documentoDuplicado;
-                btnConsultar.innerHTML = '<i class="fas fa-search"></i><span>Consultar</span>';
+                btnConsultar.innerHTML = '<i data-lucide="search" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Consultar</span>';
             }
         };
 
@@ -569,7 +566,7 @@ Proveedores
                 editEstadoConsulta.className = 'provider-query-status is-error';
             } finally {
                 editBtnConsultar.disabled = editDocumentoDuplicado;
-                editBtnConsultar.innerHTML = '<i class="fas fa-search"></i><span>Consultar</span>';
+                editBtnConsultar.innerHTML = '<i data-lucide="search" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Consultar</span>';
             }
         };
 

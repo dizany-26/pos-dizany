@@ -6,10 +6,16 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="google" content="notranslate">
     <meta name="theme-color" content="#071a35">
+    @php
+        $brandConfig = \App\Models\Configuracion::query()->first();
+        $shellBrandName = $brandConfig?->nombre_empresa ?: 'DIZANY';
+        $sectionTitle = trim($__env->yieldContent('title'));
+    @endphp
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="DIZANY">
+    <meta name="apple-mobile-web-app-title" content="{{ $shellBrandName }}">
+    <meta name="pwa-app-name" content="{{ $shellBrandName }}">
     <link rel="icon" href="{{ asset('favicon.ico') }}?v={{ filemtime(public_path('favicon.ico')) }}" sizes="any">
     <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/pwa/icon-192.png') }}?v={{ filemtime(public_path('images/pwa/icon-192.png')) }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v={{ filemtime(public_path('favicon.ico')) }}">
@@ -26,8 +32,6 @@
     <link rel="stylesheet" href="{{ asset('css/pwa.css') }}?v={{ filemtime(public_path('css/pwa.css')) }}">
     <script src="{{ asset('js/pwa.js') }}?v={{ filemtime(public_path('js/pwa.js')) }}" defer></script>
     @php
-        $sectionTitle = trim($__env->yieldContent('title'));
-
         if ($sectionTitle === '' || strcasecmp($sectionTitle, 'Vista - Panel') === 0) {
             $sectionTitle = match (true) {
                 request()->is('admin/dashboard') => 'Dashboard',
@@ -55,7 +59,7 @@
         }
 
         $sectionTitle = trim((string) preg_replace('/^(?:DIZANY\s*\|\s*|Vista\s*-\s*)/i', '', $sectionTitle));
-        $browserTitle = 'DIZANY | '.($sectionTitle !== '' ? $sectionTitle : 'Panel');
+        $browserTitle = $shellBrandName.' | '.($sectionTitle !== '' ? $sectionTitle : 'Panel');
     @endphp
     <title>{{ $browserTitle }}</title>
     <link id="dizany-favicon" rel="icon" type="image/png" href="{{ asset('favicon.ico') }}">
@@ -98,41 +102,37 @@
 
     <script>
         (function () {
-            const savedTheme = localStorage.getItem('dizany-theme');
+            const storageKey = 'dizany-theme';
+            window.__dizanyThemeContext = {
+                context: 'pos',
+                storageKey: storageKey,
+            };
+            const savedTheme = localStorage.getItem(storageKey);
             const theme = savedTheme === 'dark' ? 'dark' : 'light';
             document.documentElement.setAttribute('data-theme', theme);
+            document.documentElement.setAttribute('data-theme-context', 'pos');
         })();
     </script>
 
-    <!-- Iconos -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="{{ asset('css/header-actions.css') }}?v={{ filemtime(public_path('css/header-actions.css')) }}">
-    
-    <link href="{{ asset('css/ui/ui-botones.css') }}" rel="stylesheet" />
-    <link href="{{ asset('css/ui/ui-table.css') }}" rel="stylesheet" />
-    <link href="{{ asset('css/ui/ui-modal.css') }}" rel="stylesheet" />
-    <link href="{{ asset('css/ui/ui-inputs.css') }}" rel="stylesheet" />
-    <link href="{{ asset('css/ui/ui-card.css') }}" rel="stylesheet" />
-    <link href="{{ asset('css/ui/ui-variables.css') }}" rel="stylesheet" />
-    <link href="{{ asset('css/ui/ui-search.css') }}" rel="stylesheet" />
-    <link href="{{ asset('css/ui/ui-responsive.css') }}" rel="stylesheet" />
+    <!-- Tipografía + Plugins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://code.jquery.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_blue.css">
-    <link rel="stylesheet" href="{{ asset('css/calendar-theme.css') }}?v={{ filemtime(public_path('css/calendar-theme.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/modern-controls.css') }}?v={{ filemtime(public_path('css/modern-controls.css')) }}">
 
-    <!-- Vite -->
+    <!-- Design System & Vite -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-    {{-- ✅ Cada vista inyecta su CSS --}}
+    {{-- ✅ Cada vista inyecta su script o complemento --}}
     @stack('styles')
 
-    <link rel="stylesheet" href="{{ asset('css/theme-global.css') }}?v={{ filemtime(public_path('css/theme-global.css')) }}">
     @php
         $systemTheme = array_merge(
             \App\Models\Configuracion::lightThemeDefaults(),
-            \App\Models\Configuracion::query()->first()?->light_theme ?? []
+            $brandConfig?->light_theme ?? []
         );
         $themeBackground = static fn (string $section) => !empty($systemTheme[$section.'_gradient'])
             ? 'linear-gradient(135deg, '.$systemTheme[$section.'_from'].', '.$systemTheme[$section.'_to'].')'
@@ -143,23 +143,24 @@
             return (($r * 299 + $g * 587 + $b * 114) / 1000) > 155 ? '#10213b' : '#ffffff';
         };
     @endphp
-    <style id="dizany-light-theme">
-        :root[data-theme='light'] {
-            --brand-accent: {{ $systemTheme['accent'] }};
-            --brand-accent-text: {{ $themeText($systemTheme['accent']) }};
-            --brand-header-bg: {{ $themeBackground('header') }};
-            --brand-header-text: {{ $themeText($systemTheme['header_from']) }};
-            --brand-sidebar-bg: {{ $themeBackground('sidebar') }};
-            --brand-sidebar-text: {{ $themeText($systemTheme['sidebar_from']) }};
-            --brand-footer-bg: {{ $themeBackground('footer') }};
-            --brand-footer-text: {{ $themeText($systemTheme['footer_from']) }};
-            --brand-table-bg: {{ $themeBackground('table') }};
-            --brand-table-text: {{ $themeText($systemTheme['table_from']) }};
-            --brand-modal-bg: {{ $themeBackground('modal') }};
-            --brand-modal-text: {{ $themeText($systemTheme['modal_from']) }};
-        }
-    </style>
-    <link rel="stylesheet" href="{{ asset('css/light-theme-customizer.css') }}?v={{ filemtime(public_path('css/light-theme-customizer.css')) }}">
+    @if(!empty($systemTheme['enabled']))
+        <style id="dizany-light-theme">
+            :root[data-theme='light'] {
+                --brand-accent: {{ $systemTheme['accent'] }};
+                --brand-accent-text: {{ $themeText($systemTheme['accent']) }};
+                --brand-header-bg: {{ $themeBackground('header') }};
+                --brand-header-text: {{ $themeText($systemTheme['header_from']) }};
+                --brand-sidebar-bg: {{ $themeBackground('sidebar') }};
+                --brand-sidebar-text: {{ $themeText($systemTheme['sidebar_from']) }};
+                --brand-footer-bg: {{ $themeBackground('footer') }};
+                --brand-footer-text: {{ $themeText($systemTheme['footer_from']) }};
+                --brand-table-bg: {{ $themeBackground('table') }};
+                --brand-table-text: {{ $themeText($systemTheme['table_from']) }};
+                --brand-modal-bg: {{ $themeBackground('modal') }};
+                --brand-modal-text: {{ $themeText($systemTheme['modal_from']) }};
+            }
+        </style>
+    @endif
     <script src="{{ asset('js/sound-preferences.js') }}?v={{ filemtime(public_path('js/sound-preferences.js')) }}"></script>
 </head>
 
@@ -187,6 +188,33 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <!-- SweetAlert + jQuery -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        (() => {
+            if (typeof window.Swal === 'undefined') return;
+            const originalFire = window.Swal.fire.bind(window.Swal);
+            window.Swal.fire = function (arg1, arg2, arg3) {
+                if (arg1 && typeof arg1 === 'object' && !Array.isArray(arg1)) {
+                    const opts = { ...arg1 };
+                    const isQuickNotice = opts.toast === undefined
+                        && opts.showConfirmButton === false
+                        && typeof opts.timer === 'number'
+                        && opts.timer > 0
+                        && !opts.input
+                        && !opts.html;
+
+                    if (isQuickNotice) {
+                        opts.toast = true;
+                        opts.backdrop = false;
+                        opts.position = opts.position || 'top-end';
+                        opts.timerProgressBar = opts.timerProgressBar ?? true;
+                        opts.showCloseButton = opts.showCloseButton ?? true;
+                    }
+                    return originalFire(opts);
+                }
+                return originalFire(arg1, arg2, arg3);
+            };
+        })();
+    </script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <!-- JS HEADER ACTIONS (NUEVO SISTEMA) -->
     <script src="{{ asset('js/header-actions.js') }}?v={{ filemtime(public_path('js/header-actions.js')) }}"></script>
@@ -210,6 +238,19 @@
                 });
             });
 
+            document.addEventListener('click', (event) => {
+                if (window.innerWidth > 768 || !document.body.classList.contains('sidebar-visible')) return;
+                const sidebar = document.getElementById('sidebar');
+                if (sidebar?.contains(event.target) || btnToggleSidebar.contains(event.target)) return;
+                document.body.classList.remove('sidebar-visible');
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && document.body.classList.contains('sidebar-visible')) {
+                    document.body.classList.remove('sidebar-visible');
+                }
+            });
+
             if (window.innerWidth > 768) document.body.classList.remove('sidebar-visible');
             window.addEventListener('resize', () => {
                 if (window.innerWidth > 768) document.body.classList.remove('sidebar-visible');
@@ -228,8 +269,6 @@
 
                     const willOpen = !submenu.classList.contains('show');
 
-                    // El menú lateral funciona como acordeón: solo un submenú
-                    // puede permanecer abierto a la vez.
                     document.querySelectorAll('#sidebar .submenu-items.show').forEach(openSubmenu => {
                         if (openSubmenu === submenu) return;
                         openSubmenu.classList.remove('show');
@@ -256,11 +295,16 @@
     @if(session('success'))
     <script>
         Swal.fire({
+            toast: true,
+            backdrop: false,
+            position: 'top-end',
             icon: 'success',
             title: '¡Éxito!',
             text: @json(session('success')),
-            timer: 2000,
-            showConfirmButton: false
+            timer: 3000,
+            timerProgressBar: true,
+            showConfirmButton: false,
+            showCloseButton: true
         });
     </script>
     @endif

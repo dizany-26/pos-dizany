@@ -6,7 +6,9 @@ export default defineConfig({
         laravel({
             input: [
                 'resources/css/app.css',
-                'resources/js/app.js'
+                'resources/js/app.js',
+                'resources/css/commercial-portal.css',
+                'resources/js/commercial-portal.js'
             ],
             refresh: true,
         }),

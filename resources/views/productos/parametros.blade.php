@@ -1,11 +1,8 @@
 @extends('layouts.app')
-@push('styles')
-<link href="{{ asset('css/parametros.css') }}?v={{ filemtime(public_path('css/parametros.css')) }}" rel="stylesheet" />
-@endpush
 {{-- BOTÓN ATRÁS --}}
 @section('header-back')
 <button class="btn-header-back" onclick="history.back()">
-    <i class="fas fa-arrow-left"></i>
+    <i data-lucide="arrow-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
 </button>
 @endsection
 
@@ -25,14 +22,14 @@ Categorías y marcas
         <button type="button" class="parametros-tab active" id="tab-categorias"
                 data-parametros-tab="categorias" role="tab" aria-selected="true"
                 aria-controls="panel-categorias">
-            <i class="fas fa-layer-group"></i>
+            <i data-lucide="layers" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
             <span>Categorías</span>
             <span class="parametros-count">{{ $categorias->count() }}</span>
         </button>
         <button type="button" class="parametros-tab" id="tab-marcas"
                 data-parametros-tab="marcas" role="tab" aria-selected="false"
                 aria-controls="panel-marcas">
-            <i class="fas fa-tags"></i>
+            <i data-lucide="tags" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
             <span>Marcas</span>
             <span class="parametros-count">{{ $marcas->count() }}</span>
         </button>
@@ -43,12 +40,12 @@ Categorías y marcas
         <div class="card-header parametros-toolbar">
             <div class="parametros-actions">
                 <div class="ui-search-wrapper">
-                    <i class="fas fa-search ui-search-icon"></i>
+                    <i data-lucide="search" width="15" height="15" stroke-width="1.85" class="ui-search-icon dz-icon"></i>
                     <input type="text" id="buscador-categoria" class="form-control ui-input ui-search-input"
                            placeholder="Buscar categoría..." autocomplete="off">
                 </div>
                 <button class="btn-soft btn-soft-success parametros-new" data-bs-toggle="modal" data-bs-target="#modalCategoria">
-                    <i class="fas fa-plus"></i><span>Nueva categoría</span>
+                    <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Nueva categoría</span>
                 </button>
             </div>
         </div>
@@ -57,17 +54,17 @@ Categorías y marcas
                 <div class="parametros-items-grid" id="tabla-categorias">
                     @forelse($categorias as $categoria)
                     <article class="parametro-item">
-                        <div class="parametro-item-icon" aria-hidden="true"><i class="fas fa-layer-group"></i></div>
+                        <div class="parametro-item-icon" aria-hidden="true"><i data-lucide="layers" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></div>
                         <strong class="parametro-item-name" title="{{ $categoria->nombre }}">{{ $categoria->nombre }}</strong>
                         <div class="parametro-item-actions action-buttons">
                             <button type="button" class="btn-soft btn-soft-warning btn-soft-icon btn-editar-categoria"
                                     data-id="{{ $categoria->id }}" data-nombre="{{ $categoria->nombre }}"
                                     data-bs-toggle="modal" data-bs-target="#modalEditarCategoria" title="Editar categoría" aria-label="Editar categoría">
-                                <i class="fas fa-pen"></i>
+                                <i data-lucide="pencil" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             </button>
                             <button type="button" class="btn-soft btn-soft-danger btn-soft-icon btn-eliminar-categoria"
                                     data-id="{{ $categoria->id }}" title="Eliminar categoría" aria-label="Eliminar categoría">
-                                <i class="fas fa-trash"></i>
+                                <i data-lucide="trash-2" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             </button>
                         </div>
                     </article>
@@ -84,12 +81,12 @@ Categorías y marcas
         <div class="card-header parametros-toolbar">
             <div class="parametros-actions">
                 <div class="ui-search-wrapper">
-                    <i class="fas fa-search ui-search-icon"></i>
+                    <i data-lucide="search" width="15" height="15" stroke-width="1.85" class="ui-search-icon dz-icon"></i>
                     <input type="text" id="buscador-marca" class="form-control ui-input ui-search-input"
                            placeholder="Buscar marca..." autocomplete="off">
                 </div>
                 <button class="btn-soft btn-soft-success parametros-new" data-bs-toggle="modal" data-bs-target="#modalMarca">
-                    <i class="fas fa-plus"></i><span>Nueva marca</span>
+                    <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Nueva marca</span>
                 </button>
             </div>
         </div>
@@ -98,17 +95,17 @@ Categorías y marcas
                 <div class="parametros-items-grid" id="tabla-marca">
                     @forelse($marcas as $marca)
                     <article class="parametro-item">
-                        <div class="parametro-item-icon" aria-hidden="true"><i class="fas fa-tag"></i></div>
+                        <div class="parametro-item-icon" aria-hidden="true"><i data-lucide="tag" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></div>
                         <strong class="parametro-item-name" title="{{ $marca->nombre }}">{{ $marca->nombre }}</strong>
                         <div class="parametro-item-actions action-buttons">
                             <button type="button" class="btn-soft btn-soft-warning btn-soft-icon btn-editar-marca"
                                     data-id="{{ $marca->id }}" data-nombre="{{ $marca->nombre }}"
                                     data-bs-toggle="modal" data-bs-target="#modalEditarMarca" title="Editar marca" aria-label="Editar marca">
-                                <i class="fas fa-pen"></i>
+                                <i data-lucide="pencil" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             </button>
                             <button type="button" class="btn-soft btn-soft-danger btn-soft-icon btn-eliminar-marca"
                                     data-id="{{ $marca->id }}" title="Eliminar marca" aria-label="Eliminar marca">
-                                <i class="fas fa-trash"></i>
+                                <i data-lucide="trash-2" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             </button>
                         </div>
                     </article>
@@ -365,18 +362,18 @@ Categorías y marcas
                 .then(res => res.json())
                 .then(data => {
                     if (data.existe) {
-                        alertaCategoria.textContent = '❌ Ya existe una categoría con ese nombre';
+                        alertaCategoria.textContent = 'Ya existe una categoría con ese nombre';
                         alertaCategoria.classList.add('text-danger');
                         btnGuardarCategoria.disabled = true;
                     } else {
-                        alertaCategoria.textContent = '✅ Nombre válido';
+                        alertaCategoria.textContent = 'Nombre disponible';
                         alertaCategoria.classList.remove('text-danger');
                         alertaCategoria.classList.add('text-success');
                         btnGuardarCategoria.disabled = false;
                     }
                 })
                 .catch(() => {
-                    alertaCategoria.textContent = '⚠️ Error al validar';
+                    alertaCategoria.textContent = 'No se pudo validar';
                     alertaCategoria.classList.add('text-danger');
                     btnGuardarCategoria.disabled = true;
                 });
@@ -402,19 +399,19 @@ Categorías y marcas
             .then(res => res.json())
             .then(data => {
                 if (data.existe) {
-                    alertaMarca.textContent = '❌ Ya existe una marca con ese nombre';
+                    alertaMarca.textContent = 'Ya existe una marca con ese nombre';
                     alertaMarca.classList.add('text-danger');
                     alertaMarca.classList.remove('text-success');
                     btnGuardarMarca.disabled = true;
                 } else {
-                    alertaMarca.textContent = '✅ Nombre válido';
+                    alertaMarca.textContent = 'Nombre disponible';
                     alertaMarca.classList.remove('text-danger');
                     alertaMarca.classList.add('text-success');
                     btnGuardarMarca.disabled = false;
                 }
             })
             .catch(() => {
-                alertaMarca.textContent = '⚠️ Error al validar';
+                alertaMarca.textContent = 'No se pudo validar';
                 alertaMarca.classList.add('text-danger');
                 alertaMarca.classList.remove('text-success');
                 btnGuardarMarca.disabled = true;

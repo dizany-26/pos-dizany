@@ -1,232 +1,9 @@
 @extends('layouts.app')
 {{-- ===================== STYLES ===================== --}}
-@push('styles')
-<style>
-    .fefo-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    display: inline-block;
-    }
-
-    .fefo-empty-box {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 25px;
-        border: 1px solid #d69e5b;
-        border-radius: 7px;
-        color: #a85d16;
-        background: linear-gradient(145deg, #fff4d6, #e9bd78);
-        box-shadow: 0 2px 4px rgba(120, 72, 20, .22);
-        font-size: 15px;
-    }
-
-    .lot-provider {
-        width: 150px;
-        max-width: 150px;
-        line-height: 1.35;
-    }
-
-    .lot-provider-name {
-        display: block;
-        overflow-wrap: anywhere;
-    }
-
-    .lot-provider-toggle {
-        display: inline-flex;
-        margin-top: 3px;
-        padding: 0;
-        border: 0;
-        color: #1677ff;
-        background: transparent;
-        font-size: 11px;
-        font-weight: 700;
-        text-decoration: underline;
-        text-underline-offset: 2px;
-    }
-
-    .lot-provider-toggle:hover {
-        color: #075bbb;
-    }
-
-    .lot-product {
-        width: 235px;
-        max-width: 235px;
-        line-height: 1.35;
-    }
-
-    .lot-product-description {
-        display: block;
-        margin-top: 3px;
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
-
-    .lot-product-toggle {
-        display: inline-flex;
-        margin-top: 3px;
-        padding: 0;
-        border: 0;
-        color: #1677ff;
-        background: transparent;
-        font-size: 11px;
-        font-weight: 700;
-        text-decoration: underline;
-        text-underline-offset: 2px;
-    }
-
-    .lot-product-toggle:hover {
-        color: #075bbb;
-    }
-
-    /* La tabla conserva todas sus columnas y se desplaza en pantallas
-       horizontales en lugar de recortarse contra el borde del contenido. */
-    .table-responsive.ui-scroll {
-        width: 100%;
-        max-width: 100%;
-        overflow-x: auto !important;
-        overflow-y: auto !important;
-        /* En móviles horizontales 100vh puede ser menor a 355px. La altura
-           mínima evita que el cuerpo de la tabla colapse y oculte las filas. */
-        max-height: clamp(240px, calc(100vh - 355px), 620px);
-        -webkit-overflow-scrolling: touch;
-        touch-action: pan-x pan-y;
-        scrollbar-gutter: stable;
-    }
-
-    .table-responsive.ui-scroll > .tabla-scroll {
-        width: max-content;
-        min-width: 1050px;
-    }
-
-    .table-responsive.ui-scroll > .tabla-scroll > table {
-        width: 100%;
-        min-width: 1050px;
-    }
-
-    .table-responsive.ui-scroll .ui-table thead th {
-        position: sticky;
-        top: 0;
-        z-index: 2;
-    }
-
-    @media (max-width: 768px) and (orientation: portrait) {
-        .table-responsive.ui-scroll {
-            overflow-x: visible !important;
-            overflow-y: visible !important;
-            max-height: none;
-            scrollbar-gutter: auto;
-        }
-
-        .table-responsive.ui-scroll > .tabla-scroll,
-        .table-responsive.ui-scroll > .tabla-scroll > table {
-            width: 100%;
-            min-width: 0;
-        }
-
-        .table-responsive.ui-scroll .ui-table tr {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 0 12px;
-            padding: 14px;
-            margin-bottom: 14px;
-        }
-
-        .table-responsive.ui-scroll .ui-table td {
-            min-width: 0;
-            min-height: 54px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: flex-start;
-            gap: 4px;
-            padding: 9px 4px;
-            border-bottom: 1px dashed rgba(127, 151, 181, .22);
-            text-align: left !important;
-        }
-
-        .table-responsive.ui-scroll .ui-table td::before {
-            flex: none;
-            color: #7d8da4;
-            font-size: 10px;
-            font-weight: 700;
-            line-height: 1.1;
-            text-transform: uppercase;
-            letter-spacing: .04em;
-        }
-
-        .lot-product,
-        .lot-provider {
-            width: 100%;
-            max-width: none;
-        }
-
-        .table-responsive.ui-scroll .ui-table td[data-label="Producto"] {
-            grid-column: 1 / -1;
-            grid-row: 1;
-            min-height: 72px;
-            padding: 10px 12px;
-            border: 1px solid rgba(22, 119, 232, .2);
-            border-radius: 12px;
-            background: rgba(22, 119, 232, .07);
-        }
-
-        .table-responsive.ui-scroll .ui-table td[data-label="Producto"]::before {
-            color: #1677e8;
-        }
-
-        .table-responsive.ui-scroll .ui-table td[data-label="Proveedor"] {
-            grid-column: 1 / -1;
-        }
-
-        .table-responsive.ui-scroll .ui-table td[data-label="Acciones"] {
-            grid-column: 1 / -1;
-            min-height: auto;
-            margin-top: 0;
-            padding: 12px 0 0;
-            border-bottom: 0;
-            align-items: flex-end;
-        }
-
-        .lot-product-content,
-        .lot-provider-content {
-            min-width: 0;
-            width: 100%;
-            max-width: none;
-            margin-left: 0;
-            text-align: left;
-            overflow-wrap: anywhere;
-        }
-
-        .lot-product-toggle,
-        .lot-provider-toggle {
-            justify-content: flex-start;
-        }
-
-        .table-responsive.ui-scroll .ui-table td[data-label="Acciones"] .acciones-lote {
-            justify-content: flex-end;
-        }
-
-        :root[data-theme='dark'] .table-responsive.ui-scroll .ui-table td[data-label="Producto"] {
-            border-color: rgba(82, 156, 245, .3);
-            background: rgba(22, 119, 232, .12);
-        }
-    }
-
-    @media (max-height: 520px) and (orientation: landscape) {
-        .table-responsive.ui-scroll {
-            max-height: 240px;
-        }
-    }
-
-</style>
-@endpush
 {{-- BOTÓN ATRÁS --}}
 @section('header-back')
 <button class="btn-header-back" onclick="history.back()">
-    <i class="fas fa-arrow-left"></i>
+    <i data-lucide="arrow-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
 </button>
 @endsection
 @section('header-title', 'Lotes de Productos')
@@ -236,16 +13,16 @@
 
         <div class="card-header text-center pt-4">
             <h4 class="mb-0 fw-semibold">
-                <i class="fas fa-layer-group me-2 text-primary"></i>
+                <i data-lucide="layers" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>
                 Lotes registrados
             </h4>
         </div>
 
         <div class="card-body pt-2 pb-4">
                 {{-- FILTROS (van arriba de la tabla) --}}
-                <form method="GET" action="{{ route('inventario.lotes') }}" id="formFiltrosLotes" class="px-2 mb-4 filtros-lotes">
-                    <div class="row mb-3 g-2">
-                        <div class="col-md-2">
+                <form method="GET" action="{{ route('inventario.lotes') }}" id="formFiltrosLotes" class="mb-4 filtros-lotes">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-6 col-md-4 col-xl-2">
                             <select name="estado" id="filtroEstado" class="form-select ui-input">
                                 <option value="">Estado</option>
                                 <option value="vencido" @selected(request('estado') === 'vencido')>Vencidos</option>
@@ -256,7 +33,7 @@
                             </select>
                         </div>
 
-                        <div class="col-md-2">
+                        <div class="col-6 col-md-4 col-xl-2">
                             <select name="producto_id" id="filtroProducto" class="form-select ui-input">
                                 <option value="">Producto</option>
                                 @foreach ($productos as $producto)
@@ -267,7 +44,7 @@
                             </select>
                         </div>
 
-                        <div class="col-md-2">
+                        <div class="col-6 col-md-4 col-xl-2">
                             <select name="stock" id="filtroStock" class="form-select ui-input">
                                 <option value="">Stock</option>
                                 <option value="con" @selected(request('stock') === 'con')>Con stock</option>
@@ -275,75 +52,73 @@
                             </select>
                         </div>
 
-                        <div class="col-md-2">
+                        <div class="col-6 col-md-4 col-xl-2">
                             <select name="fefo" id="filtroFefo" class="form-select ui-input">
                                 <option value="">FEFO</option>
                                 <option value="1" @selected(request('fefo') === '1')>Prioridad FEFO</option>
                             </select>
                         </div>
 
-                        <div class="col-auto">
-                            <div class="dropdown">
-                                <button
-                                    id="filtroMovimientosBtn"
-                                    class="btn-soft btn-soft-primary btn-soft-icon {{ request()->filled('movimientos') ? 'activo' : '' }}"
-                                    type="button"
-                                    data-bs-toggle="dropdown"
-                                    aria-expanded="false"
-                                    title="Filtrar por movimientos"
-                                >
-                                    <i class="fas fa-list-alt"></i>
-                                </button>
+                        <div class="col-12 col-md-8 col-xl-4">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="dropdown">
+                                    <button
+                                        id="filtroMovimientosBtn"
+                                        class="btn-soft btn-soft-primary btn-soft-icon {{ request()->filled('movimientos') ? 'activo' : '' }}"
+                                        type="button"
+                                        data-bs-toggle="dropdown"
+                                        aria-expanded="false"
+                                        title="Filtrar por movimientos"
+                                    >
+                                        <i data-lucide="list" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
+                                    </button>
 
-                                <ul class="dropdown-menu">
-                                    <li>
-                                        <a class="dropdown-item" href="#" data-mov="">
-                                            Todos
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="#" data-mov="1">
-                                            Con movimientos
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="#" data-mov="0">
-                                            Sin movimientos
-                                        </a>
-                                    </li>
-                                </ul>
-                                <input type="hidden" name="movimientos" id="filtroMovimientos" value="{{ request('movimientos') }}">
-                            </div>
-                        </div>
+                                    <ul class="dropdown-menu">
+                                        <li>
+                                            <a class="dropdown-item" href="#" data-mov="">
+                                                Todos
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="#" data-mov="1">
+                                                Con movimientos
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="#" data-mov="0">
+                                                Sin movimientos
+                                            </a>
+                                        </li>
+                                    </ul>
+                                    <input type="hidden" name="movimientos" id="filtroMovimientos" value="{{ request('movimientos') }}">
+                                </div>
 
-                        <div class="col-md-3 d-flex align-items-center gap-1">
-                            <input type="search" name="buscar" id="filtroBuscar" class="form-control ui-input"
-                                value="{{ request('buscar') }}" placeholder="Buscar lote, producto o proveedor…">
+                                <input type="search" name="buscar" id="filtroBuscar" class="form-control ui-input"
+                                    value="{{ request('buscar') }}" placeholder="Buscar lote, producto o proveedor…">
 
-                                <button type="submit" class="btn-soft btn-soft-primary btn-soft-icon" title="Buscar en todos los lotes">
-                                    <i class="fas fa-search"></i>
+                                <button type="submit" class="btn-soft btn-soft-primary btn-soft-icon flex-shrink-0" title="Buscar en todos los lotes">
+                                    <i data-lucide="search" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                 </button>
 
                                 <a href="{{ route('inventario.lotes') }}"
-                                        class="btn-soft btn-soft-info btn-soft-icon"
+                                        class="btn-soft btn-soft-info btn-soft-icon flex-shrink-0"
                                         title="Limpiar filtros">
-                                    <i class="fas fa-times"></i>
+                                    <i data-lucide="x" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                 </a>
+                            </div>
                         </div>
                     </div>
                 </form>
 
             <div class="table-responsive ui-scroll">
-                
-                <div class="tabla-scroll">
-                <table class="table ui-table align-middle mb-0">
+                <table class="table ui-table align-middle mb-0 lotes-registered-table">
                     <thead>
                         <tr>
                             <th>Cód. Comprobante</th>
                             <th class="text-center" style="width:60px;">FEFO</th>
-                            <th class="text-center" style="width:100px;">N° Lote</th>
-                            <th>Producto</th>
-                            <th style="width:100px;">Proveedor</th>
+                            <th class="text-center" style="width:105px;">N° Lote</th>
+                            <th class="lot-product">Producto</th>
+                            <th class="lot-provider">Proveedor</th>
                             <th class="text-center">Stock</th>
                             <th>Ingreso</th>
                             <th>Vencimiento</th>
@@ -359,7 +134,7 @@
                                 // FEFO POR PRODUCTO
                                 // =========================
                                 if ($lote->stock_actual <= 0) {
-                                    $fefoIcon = '<span class="fefo-empty-box" title="Lote agotado" aria-label="Lote agotado"><i class="fas fa-box-open"></i></span>';
+                                    $fefoIcon = '<span class="fefo-empty-box" title="Lote agotado" aria-label="Lote agotado"><i data-lucide="package" width="14" height="14" class="dz-icon"></i></span>';
                                     $prioridadFefo = null;
                                 } else {
                                     $prioridadFefo = $prioridadesFefo->get($lote->id);
@@ -368,13 +143,13 @@
                                 if ($lote->stock_actual <= 0) {
                                     // Un lote agotado ya no participa en la prioridad FEFO.
                                 } elseif ($lote->fecha_vencimiento && \Carbon\Carbon::parse($lote->fecha_vencimiento)->isPast()) {
-                                    $fefoIcon = '<i class="fas fa-times-circle text-danger" title="Lote vencido"></i>';
+                                    $fefoIcon = '<i data-lucide="x-circle" width="15" height="15" class="dz-icon text-danger" title="Lote vencido"></i>';
                                 } elseif ($prioridadFefo === 1) {
-                                    $fefoIcon = '<i class="fas fa-circle text-success" title="Primer lote en salir (FEFO)"></i>';
+                                    $fefoIcon = '<i data-lucide="check-circle-2" width="15" height="15" class="dz-icon text-success" title="Primer lote en salir (FEFO)"></i>';
                                 } elseif ($prioridadFefo === 2) {
-                                    $fefoIcon = '<i class="fas fa-circle text-warning" title="Segundo en prioridad FEFO"></i>';
+                                    $fefoIcon = '<i data-lucide="clock" width="15" height="15" class="dz-icon text-warning" title="Segundo en prioridad FEFO"></i>';
                                 } else {
-                                    $fefoIcon = '<i class="fas fa-circle text-secondary" title="Lote posterior"></i>';
+                                    $fefoIcon = '<i data-lucide="layers" width="15" height="15" class="dz-icon text-muted" title="Lote posterior"></i>';
                                 }
 
                                 // =========================
@@ -382,7 +157,7 @@
                                 // =========================
                                 $hoy = \Carbon\Carbon::today();
                                 $dias = $lote->fecha_vencimiento
-                                    ? $hoy->diffInDays(\Carbon\Carbon::parse($lote->fecha_vencimiento), false)
+                                    ? (int) floor($hoy->diffInDays(\Carbon\Carbon::parse($lote->fecha_vencimiento)->startOfDay(), false))
                                     : null;
 
                                 if (is_null($dias)) {
@@ -413,10 +188,14 @@
                                             <div>
                                                 <span class="ui-badge ui-badge-danger mt-1">Vencido</span>
                                             </div>
+                                        @elseif ($dias === 0)
+                                            <div>
+                                                <span class="ui-badge ui-badge-danger mt-1">Vence hoy</span>
+                                            </div>
                                         @elseif ($dias <= 10)
                                             <div>
                                                 <span class="ui-badge ui-badge-danger mt-1">
-                                                    Vence en {{ $dias }} días
+                                                    Vence en {{ $dias }} {{ $dias === 1 ? 'día' : 'días' }}
                                                 </span>
                                             </div>
                                         @elseif ($dias <= 30)
@@ -528,14 +307,14 @@
                                         <a href="{{ route('lotes.edit', $lote->id) }}"
                                         class="btn-soft btn-soft-warning btn-soft-icon btn-sm"
                                         title="Editar lote">
-                                            <i class="fas fa-pen"></i>
+                                            <i data-lucide="pencil" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                         </a>
 
                                         @if (($lote->movimientos_count ?? 0) > 0)
                                             <a href="{{ route('lotes.movimientos', $lote->id) }}"
                                             class="btn-soft btn-soft-primary btn-soft-icon btn-sm"
                                             title="Ver movimientos">
-                                                <i class="fas fa-list-alt"></i>
+                                                <i data-lucide="list" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                             </a>
                                         @endif
                                     </div>
@@ -550,7 +329,6 @@
                         @endforelse
                     </tbody>
                 </table>
-                </div>
 
             </div>
 

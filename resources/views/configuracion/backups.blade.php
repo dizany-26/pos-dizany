@@ -4,7 +4,7 @@
 
 @section('header-back')
 <button class="btn-header-back" type="button" onclick="history.back()">
-    <i class="fas fa-chevron-left"></i>
+    <x-ui.icon name="arrow-left" size="16" />
 </button>
 @endsection
 
@@ -13,16 +13,16 @@
 @section('header-buttons')
 <form method="POST" action="{{ route('backups.store') }}" id="header-backup-form">
     @csrf
-    <button class="btn-movimientos-outline" type="submit" data-backup-create>
-        <i class="fas fa-database"></i>
-        <span>Copia rápida</span>
+    <button class="btn-gasto" type="submit" data-backup-create>
+        <x-ui.icon name="database" size="15" />
+        <span class="btn-text">Copia rápida</span>
     </button>
 </form>
 <form method="POST" action="{{ route('backups.download-complete-now') }}" target="_blank">
     @csrf
-    <button class="btn-movimientos-outline" type="submit" title="Descargar todo al equipo y conservar el SQL en Helio">
-        <i class="fas fa-download"></i>
-        <span>Descargar completa</span>
+    <button class="btn-gasto" type="submit" title="Descargar todo al equipo y conservar el SQL en el servidor">
+        <x-ui.icon name="download" size="15" />
+        <span class="btn-text">Descargar completa</span>
     </button>
 </form>
 @endsection
@@ -34,73 +34,67 @@
     $backupIsOld = ! $lastBackupAt || $lastBackupAt->lt(now()->subDays(7));
 @endphp
 
-<section class="backup-page">
-    <div class="backup-heading">
+<section class="container-fluid py-3 px-3 px-lg-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4 ds-anim-reveal">
         <div>
-            <span class="backup-eyebrow">PROTECCIÓN DE DATOS</span>
-            <h1>Respalda la información de DIZANY</h1>
-            <p>Guarda una copia rápida en Helio o descarga a tu equipo la base de datos junto con fotografías, comprobantes y archivos de SUNAT.</p>
+            <div class="ds-page-eyebrow mb-1">Protección de datos</div>
+            <h1 class="ds-page-title mb-1">Respalda la información del sistema</h1>
+            <p class="ds-page-subtitle mb-0">Guarda una copia rápida o descarga a tu equipo la base de datos junto con fotografías, comprobantes y archivos de SUNAT.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 d-md-none">
+            <form method="POST" action="{{ route('backups.store') }}">
+                @csrf
+                <x-ui.button type="submit" variant="primary" data-backup-create>
+                    <x-ui.icon name="database" size="15" /> Copia rápida
+                </x-ui.button>
+            </form>
+            <form method="POST" action="{{ route('backups.download-complete-now') }}" target="_blank">
+                @csrf
+                <x-ui.button type="submit" variant="outline">
+                    <x-ui.icon name="download" size="15" /> Descargar completa
+                </x-ui.button>
+            </form>
         </div>
     </div>
 
-    <div class="backup-summary-grid">
-        <article class="backup-summary-card {{ $backupIsOld ? 'is-warning' : 'is-ok' }}">
-            <span class="backup-summary-icon"><i class="fas {{ $backupIsOld ? 'fa-triangle-exclamation' : 'fa-shield-alt' }}"></i></span>
-            <div>
-                <small>Última copia</small>
-                <strong>{{ $lastBackupAt ? $lastBackupAt->format('d/m/Y · H:i') : 'Todavía no existe' }}</strong>
-                <span>{{ $backupIsOld ? 'Es recomendable crear una copia ahora.' : 'La base de datos está respaldada recientemente.' }}</span>
-            </div>
-        </article>
-
-        <article class="backup-summary-card is-neutral">
-            <span class="backup-summary-icon"><i class="fas fa-lock"></i></span>
-            <div>
-                <small>Almacenamiento</small>
-                <strong>Privado y local</strong>
-                <span>Los archivos no son accesibles desde el catálogo público.</span>
-            </div>
-        </article>
+    <div class="row g-3 mb-4 ds-anim-reveal">
+        <div class="col-12 col-md-6">
+            <x-ui.kpi
+                label="Última copia"
+                :value="$lastBackupAt ? $lastBackupAt->format('d/m/Y · H:i') : 'Sin copias aún'"
+                :meta="$backupIsOld ? 'Es recomendable crear una copia ahora.' : 'La base de datos está respaldada recientemente.'"
+                :icon="$backupIsOld ? 'triangle-alert' : 'shield-check'"
+                :tone="$backupIsOld ? 'warning' : 'success'"
+            />
+        </div>
+        <div class="col-12 col-md-6">
+            <x-ui.kpi
+                label="Almacenamiento"
+                value="Privado y local"
+                meta="Los archivos no son accesibles desde el catálogo público."
+                icon="lock"
+                tone="primary"
+            />
+        </div>
     </div>
 
-    <div class="backup-panel">
-        <div class="backup-panel-header">
-            <div>
-                <h2><i class="fas fa-clock-rotate-left"></i> Historial de copias</h2>
-                <p>{{ $backups->count() }} {{ $backups->count() === 1 ? 'archivo guardado' : 'archivos guardados' }}</p>
-            </div>
-            <div class="backup-mobile-actions">
-                <form method="POST" action="{{ route('backups.store') }}">
-                    @csrf
-                    <button class="backup-primary-button" type="submit" data-backup-create>
-                        <i class="fas fa-database"></i> Copia rápida
-                    </button>
-                </form>
-                <form method="POST" action="{{ route('backups.download-complete-now') }}" target="_blank">
-                    @csrf
-                    <button class="backup-primary-button is-download" type="submit">
-                        <i class="fas fa-download"></i> Descargar completa
-                    </button>
-                </form>
-            </div>
-        </div>
-
+    <x-ui.card title="Historial de copias" :subtitle="$backups->count() . ' ' . ($backups->count() === 1 ? 'archivo guardado' : 'archivos guardados')">
         @if($backups->isEmpty())
-            <div class="backup-empty">
-                <span><i class="fas fa-database"></i></span>
-                <h3>Aún no tienes copias de seguridad</h3>
-                <p>Crea la primera para proteger la información actual del sistema.</p>
-            </div>
+            <x-ui.empty
+                icon="database"
+                title="Aún no tienes copias de seguridad"
+                description="Crea la primera para proteger la información actual del sistema."
+            />
         @else
-            <div class="backup-table-wrap">
-                <table class="backup-table">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 ui-table text-nowrap">
                     <thead>
                         <tr>
                             <th>Archivo</th>
                             <th>Fecha y hora</th>
                             <th>Tamaño</th>
                             <th>Estado</th>
-                            <th>Acciones</th>
+                            <th class="text-end">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -112,50 +106,54 @@
                                     ? number_format($bytes / 1048576, 2) . ' MB'
                                     : number_format(max($bytes / 1024, 0.01), 2) . ' KB';
                             @endphp
-                            <tr class="{{ $backup['emergency'] ? 'is-emergency' : '' }}">
-                                <td data-label="Archivo">
-                                    <div class="backup-file-cell {{ $backup['emergency'] ? 'is-emergency' : '' }}">
-                                        <span><i class="fas {{ $backup['emergency'] ? 'fa-shield-alt' : 'fa-file-code' }}"></i></span>
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="d-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0 {{ $backup['emergency'] ? 'bg-warning-subtle text-warning' : 'bg-primary-subtle text-primary' }}" style="width: 34px; height: 34px;">
+                                            <x-ui.icon :name="$backup['emergency'] ? 'shield-alert' : ($backup['archive_size'] ? 'archive' : 'database')" size="16" />
+                                        </span>
                                         <div>
-                                            <strong>{{ $backup['name'] }}</strong>
-                                            <small>{{ $backup['emergency'] ? 'Estado anterior a una restauración' : ($backup['archive_size'] ? 'Respaldo completo disponible' : 'Solo base de datos') }}</small>
+                                            <strong class="d-block">{{ $backup['name'] }}</strong>
+                                            <small class="text-muted">{{ $backup['emergency'] ? 'Estado anterior a una restauración' : ($backup['archive_size'] ? 'Respaldo completo disponible' : 'Solo base de datos') }}</small>
                                         </div>
                                     </div>
                                 </td>
-                                <td data-label="Fecha">{{ $createdAt->format('d/m/Y') }} <small>{{ $createdAt->format('H:i') }}</small></td>
-                                <td data-label="Tamaño">{{ $size }}</td>
-                                <td data-label="Estado">
-                                    <span class="backup-status {{ $backup['emergency'] ? 'is-emergency' : '' }}">
-                                        <i class="fas {{ $backup['emergency'] ? 'fa-shield-alt' : 'fa-check' }}"></i>
+                                <td>{{ $createdAt->format('d/m/Y') }} <small class="text-muted">{{ $createdAt->format('H:i') }}</small></td>
+                                <td>{{ $size }}</td>
+                                <td>
+                                    <x-ui.badge :variant="$backup['emergency'] ? 'warning' : 'success'">
+                                        <x-ui.icon :name="$backup['emergency'] ? 'shield-alert' : 'check'" size="13" />
                                         {{ $backup['emergency'] ? 'Copia de emergencia' : 'Disponible' }}
-                                    </span>
+                                    </x-ui.badge>
                                 </td>
-                                <td data-label="Acciones">
-                                    <div class="backup-actions">
-                                        <a href="{{ route('backups.download', $backup['name']) }}" title="Descargar copia">
-                                            <i class="fas fa-download"></i>
+                                <td class="text-end">
+                                    <div class="d-inline-flex align-items-center gap-1">
+                                        <a href="{{ route('backups.download', $backup['name']) }}" class="btn-soft btn-soft-primary btn-sm" title="Descargar copia">
+                                            <x-ui.icon name="download" size="14" />
                                         </a>
                                         @if($backup['archive_size'])
-                                            <a href="{{ route('backups.download-complete', $backup['name']) }}" title="Descargar copia completa (base, imágenes y archivos)">
-                                                <i class="fas fa-file-zipper"></i>
+                                            <a href="{{ route('backups.download-complete', $backup['name']) }}" class="btn-soft btn-soft-info btn-sm" title="Descargar copia completa (base, imágenes y archivos)">
+                                                <x-ui.icon name="file-archive" size="14" />
                                             </a>
                                         @endif
                                         @if($backup['restorable'])
-                                            <button type="button" class="backup-restore-button"
+                                            <button type="button" class="btn-soft btn-soft-warning btn-sm"
                                                     data-backup-restore
                                                     data-url="{{ route('backups.restore', $backup['name']) }}"
                                                     data-name="{{ $backup['name'] }}"
                                                     title="Restaurar esta copia">
-                                                <i class="fas fa-undo-alt"></i>
+                                                <x-ui.icon name="rotate-ccw" size="14" />
                                             </button>
                                         @else
-                                            <button type="button" disabled title="Esta copia solo puede descargarse">
-                                                <i class="fas fa-undo-alt"></i>
+                                            <button type="button" class="btn-soft btn-soft-secondary btn-sm" disabled title="Esta copia solo puede descargarse">
+                                                <x-ui.icon name="rotate-ccw" size="14" />
                                             </button>
                                         @endif
-                                        <form method="POST" action="{{ route('backups.destroy', $backup['name']) }}" data-backup-delete>
+                                        <form method="POST" action="{{ route('backups.destroy', $backup['name']) }}" class="d-inline" data-backup-delete>
                                             @csrf
-                                            <button type="submit" title="Eliminar copia"><i class="fas fa-trash-alt"></i></button>
+                                            <button type="submit" class="btn-soft btn-soft-danger btn-sm" title="Eliminar copia">
+                                                <x-ui.icon name="trash-2" size="14" />
+                                            </button>
                                         </form>
                                     </div>
                                 </td>
@@ -165,12 +163,22 @@
                 </table>
             </div>
         @endif
-    </div>
+    </x-ui.card>
 </section>
 @endsection
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/backups.css') }}?v={{ filemtime(public_path('css/backups.css')) }}">
+<style>
+.backup-progress-modal{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 4px}
+.backup-progress-icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:rgba(37,99,235,.12);color:#2563eb}
+.backup-progress-icon.is-restore{background:rgba(245,158,11,.15);color:#d97706}
+.backup-progress-icon.is-complete{background:rgba(16,185,129,.15);color:#059669}
+.backup-progress-track{width:100%;height:10px;border-radius:999px;background:rgba(148,163,184,.25);overflow:hidden}
+#backup-progress-bar{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2563eb,#10b981);transition:width .25s ease}
+.backup-restore-warning{text-align:left;font-size:.92rem}
+.backup-restore-warning label{display:block;font-weight:600;margin-top:10px;margin-bottom:4px}
+.backup-sensitive-input{-webkit-text-security:disc}
+</style>
 @endpush
 
 @push('scripts')
@@ -189,7 +197,7 @@ document.querySelectorAll('[data-backup-create]').forEach((button) => {
             title: 'Creando copia de seguridad',
             html: `
                 <div class="backup-progress-modal">
-                    <div class="backup-progress-icon"><i class="fas fa-database"></i></div>
+                    <div class="backup-progress-icon"><i data-lucide="database" width="22" height="22" class="dz-icon"></i></div>
                     <p id="backup-progress-message">Preparando la información del sistema…</p>
                     <div class="backup-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8">
                         <span id="backup-progress-bar" style="width:8%"></span>
@@ -202,6 +210,7 @@ document.querySelectorAll('[data-backup-create]').forEach((button) => {
             allowEscapeKey: false,
             keydownListenerCapture: true,
             didOpen: () => {
+                window.DizanyUI?.refreshIcons(Swal.getPopup());
                 timer = window.setInterval(() => {
                     progress = Math.min(92, progress + (progress < 55 ? 7 : progress < 80 ? 4 : 1));
                     updateBackupProgress(progress);
@@ -309,7 +318,7 @@ document.querySelectorAll('[data-backup-restore]').forEach((button) => {
             title: 'Restaurando copia de seguridad',
             html: `
                 <div class="backup-progress-modal">
-                    <div class="backup-progress-icon is-restore"><i class="fas fa-rotate-left"></i></div>
+                    <div class="backup-progress-icon is-restore"><i data-lucide="rotate-ccw" width="22" height="22" class="dz-icon"></i></div>
                     <p id="backup-progress-message">Creando una copia de emergencia…</p>
                     <div class="backup-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="6">
                         <span id="backup-progress-bar" style="width:6%"></span>
@@ -322,6 +331,7 @@ document.querySelectorAll('[data-backup-restore]').forEach((button) => {
             allowEscapeKey: false,
             keydownListenerCapture: true,
             didOpen: () => {
+                window.DizanyUI?.refreshIcons(Swal.getPopup());
                 timer = window.setInterval(() => {
                     progress = Math.min(92, progress + (progress < 45 ? 6 : progress < 75 ? 3 : 1));
                     const message = progress < 45

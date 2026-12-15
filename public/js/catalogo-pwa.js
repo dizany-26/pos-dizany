@@ -22,9 +22,15 @@
         if (installContainer) installContainer.hidden = true;
     };
 
+    const getStoreName = () => {
+        const meta = document.querySelector('meta[name="pwa-app-name"]')?.getAttribute('content');
+        return (meta && meta.trim()) ? meta.trim() : 'Tienda Online';
+    };
+
     const ensureInstallPrompt = () => {
         if (installContainer || installationHidden()) return;
 
+        const storeName = getStoreName();
         installContainer = document.createElement('div');
         installContainer.className = 'pwa-install-prompt';
         installContainer.hidden = true;
@@ -32,7 +38,12 @@
         installButton = document.createElement('button');
         installButton.type = 'button';
         installButton.className = 'pwa-install-button';
-        installButton.innerHTML = '<span aria-hidden="true">↓</span><span>Instalar Catálogo DIZANY</span>';
+        const arrow = document.createElement('span');
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '↓';
+        const label = document.createElement('span');
+        label.textContent = `Instalar ${storeName}`;
+        installButton.append(arrow, label);
         installButton.addEventListener('click', async () => {
             installPrompt = installPrompt || window.__dizanyInstallPrompt;
             if (!installPrompt) return;

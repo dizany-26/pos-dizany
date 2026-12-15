@@ -40,8 +40,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 width: 340px; max-height: 420px; overflow:auto;
                 border-radius: 14px; background: #fff;
                 box-shadow: 0 18px 40px rgba(0,0,0,.18);
-                transform: translateY(-8px); opacity: 0;
-                transition: .18s ease; z-index: 9999; padding: 10px;
+                transform: translateY(-6px); opacity: 0;
+                transition: transform .16s ease, opacity .16s ease;
+                z-index: 9999; padding: 10px;
+                box-sizing: border-box;
             }
             .pos-espera-panel.show{ transform: translateY(0); opacity: 1; }
             .pos-espera-item{
@@ -221,6 +223,7 @@ document.addEventListener("DOMContentLoaded", () => {
         consultandoPedidosCatalogo = true;
 
         try {
+            const firmaPrevia = JSON.stringify(pedidosCatalogo.map(p => [p.id, p.estado, p.en_atencion, p.atendido_por, p.updated_at]));
             const response = await fetch('/ventas/pedidos-catalogo', {
                 headers: { 'Accept': 'application/json' }
             });
@@ -229,7 +232,8 @@ document.addEventListener("DOMContentLoaded", () => {
             await limpiarPedidosCatalogoFinalizados();
             await reconocerPedidosCatalogoLocales();
             actualizarContadorVentasEspera();
-            if (renderizar && !posEsperaPanel?.classList.contains('d-none')) {
+            const firmaNueva = JSON.stringify(pedidosCatalogo.map(p => [p.id, p.estado, p.en_atencion, p.atendido_por, p.updated_at]));
+            if (renderizar && !posEsperaPanel?.classList.contains('d-none') && firmaNueva !== firmaPrevia) {
                 renderVentasEsperaPanel();
             }
         } catch (error) {
@@ -281,6 +285,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const existente = Object.values(POS.ventas || {})
             .find(venta => Number(venta.pedido_catalogo_id) === Number(pedido.id));
         if (existente) {
+            existente.fase = 1;
             POS.ventaActivaId = existente.id;
         } else {
             const response = await fetch('/productos/iniciales', {
@@ -325,9 +330,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         guardarPOSAhora();
         window.restaurarVentaActivaEnUI?.();
+        window.showStep?.(1);
         window.renderTodo?.();
         renderVentasEsperaPanel();
         cerrarPanelEspera();
+        if (window.esPanelMovilFullscreen?.()) {
+            window.abrirCarritoMovil?.();
+        }
     }
 
     function totalVentaRapido(v) {
@@ -427,13 +436,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div class="info">
                     <strong>${escaparHtml(pedido.cliente_nombre)} · ${escaparHtml(pedido.codigo)}</strong>
                     <span>S/ ${formatPrecioDinamico(Number(pedido.total || 0))} • ${cantidad} ${cantidad === 1 ? 'producto' : 'productos'}</span>
-                    <span class="pos-espera-origin"><i class="fas fa-shopping-cart"></i>&nbsp; CATÁLOGO</span>
+                    <span class="pos-espera-origin"><i data-lucide="shopping-cart" width="12" height="12" class="dz-icon"></i>&nbsp; CATÁLOGO</span>
                     ${pedido.en_atencion
-                        ? `<span class="pos-espera-attending"><i class="fas fa-user-clock"></i>&nbsp; ${pedido.atendido_por_mi ? 'EN ATENCIÓN POR TI' : `EN ATENCIÓN: ${escaparHtml(pedido.atendido_por || 'OTRO USUARIO')}`}</span>`
+                        ? `<span class="pos-espera-attending"><i data-lucide="clock" width="12" height="12" class="dz-icon"></i>&nbsp; ${pedido.atendido_por_mi ? 'EN ATENCIÓN POR TI' : `EN ATENCIÓN: ${escaparHtml(pedido.atendido_por || 'OTRO USUARIO')}`}</span>`
                         : ''}
                 </div>
                 <button class="delete" type="button" title="Cancelar pedido">
-                    <i class="fas fa-trash"></i>
+                    <i data-lucide="trash-2" width="14" height="14" class="dz-icon"></i>
                 </button>`;
             item.querySelector('.info').addEventListener('click', async () => {
                 item.style.pointerEvents = 'none';
@@ -488,24 +497,34 @@ document.addEventListener("DOMContentLoaded", () => {
                     <strong>${escaparHtml(nombreVenta(v))}</strong>
                     <span>S/ ${totalFormateado} • ${cantidad} ${label}</span>
                     ${v.origen === 'catalogo'
-                        ? `<span class="pos-espera-origin"><i class="fas fa-shopping-cart"></i>&nbsp; CATÁLOGO</span>`
+                        ? `<span class="pos-espera-origin"><i data-lucide="shopping-cart" width="12" height="12" class="dz-icon"></i>&nbsp; CATÁLOGO</span>`
                         : ''}
                 </div>
                 <button class="delete" type="button" title="Eliminar venta">
-                    <i class="fas fa-trash"></i>
+                    <i data-lucide="trash-2" width="14" height="14" class="dz-icon"></i>
                 </button>
             `;
 
             item.querySelector(".info").addEventListener("click", () => {
+                v.fase = 1;
                 POS.ventaActivaId = v.id;
 
+                if (typeof window.guardarPOSAhora === "function") {
+                    window.guardarPOSAhora();
+                }
                 if (typeof window.restaurarVentaActivaEnUI === "function") {
                     window.restaurarVentaActivaEnUI();
+                }
+                if (typeof window.showStep === "function") {
+                    window.showStep(1);
                 }
                 if (typeof window.renderTodo === "function") {
                     window.renderTodo();
                 }
                 cerrarPanelEspera();
+                if (window.esPanelMovilFullscreen?.()) {
+                    window.abrirCarritoMovil?.();
+                }
             });
 
             item.querySelector(".delete").addEventListener("click", (e) => {
@@ -537,8 +556,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const add = document.createElement("button");
         add.type = "button";
-        add.className = "btn-soft btn-soft-primary pos-espera-add-btn";
-        add.innerHTML = `<i class="fas fa-plus-circle"></i> Nueva venta`;
+        add.className = "ds-btn ds-btn-primary ds-btn-sm pos-espera-add-btn w-100 mt-2";
+        add.innerHTML = `<i data-lucide="plus" width="14" height="14" class="dz-icon"></i> Nueva venta`;
         add.addEventListener("click", () => {
 
         const id = uidVenta();
@@ -562,35 +581,118 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
         posEsperaPanel.appendChild(add);
+        window.DizanyUI?.refreshIcons?.(posEsperaPanel);
     }
+
+    let closeEsperaTimer = null;
 
     function abrirPanelEspera() {
         if (!posEsperaPanel) return;
+        clearTimeout(closeEsperaTimer);
+        closeEsperaTimer = null;
         posEsperaPanel.classList.remove("d-none");
-        requestAnimationFrame(() => posEsperaPanel.classList.add("show"));
+        // Forzar el cálculo de dimensiones finales antes de mostrar el estado activo.
+        void posEsperaPanel.offsetWidth;
+        posEsperaPanel.classList.add("show");
     }
     function cerrarPanelEspera() {
         if (!posEsperaPanel) return;
+        clearTimeout(closeEsperaTimer);
         posEsperaPanel.classList.remove("show");
-        setTimeout(() => posEsperaPanel.classList.add("d-none"), 180);
+        closeEsperaTimer = setTimeout(() => posEsperaPanel.classList.add("d-none"), 180);
     }
 
     btnPosEspera?.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
 
+        const estabaCerrado = posEsperaPanel.classList.contains("d-none") || !posEsperaPanel.classList.contains("show");
+        if (!estabaCerrado) {
+            cerrarPanelEspera();
+            return;
+        }
+
+        window.headerMobileDetachWaitingPanel?.(btnPosEspera);
         renderVentasEsperaPanel();
+        abrirPanelEspera();
         cargarPedidosCatalogo(true);
-        if (posEsperaPanel.classList.contains("d-none")) abrirPanelEspera();
-        else cerrarPanelEspera();
     });
 
     document.addEventListener("click", () => cerrarPanelEspera());
     posEsperaPanel?.addEventListener("click", e => e.stopPropagation());
 
+    function guardarVentaActualEnEspera() {
+        const v = ventaActiva();
+        if (!v || !Array.isArray(v.productos) || v.productos.length === 0) {
+            window.mostrarAlerta?.("Agrega al menos un producto antes de guardar la venta en espera.");
+            return false;
+        }
+
+        window.volcarUIaVentaActiva?.();
+
+        const documento = (v.cliente?.documento || "").trim();
+        const razon = (v.cliente?.razon || "").trim();
+        const comprobante = v.tipo_comprobante || "boleta";
+        const modoCliente = v.cliente_modo || (documento ? "con_documento" : "sin_documento");
+        const tipoDoc = v.tipo_documento || (documento.length === 11 ? "ruc" : "dni");
+        const noGuardado = !!v.cliente?.no_guardado;
+        const disclosure = document.getElementById("step2-cliente-disclosure");
+
+        if (comprobante === "factura" && (tipoDoc !== "ruc" || documento.length !== 11 || !razon || !v.cliente?.id)) {
+            if (disclosure) disclosure.open = true;
+            Swal.fire("RUC requerido", "La factura requiere identificar un cliente con RUC de 11 dígitos antes de guardar en espera.", "warning");
+            document.getElementById("documento")?.focus();
+            return false;
+        }
+
+        if (modoCliente === "con_documento" && (!documento || !razon || !v.cliente?.id)) {
+            if (disclosure) disclosure.open = true;
+            Swal.fire("Cliente requerido", "Identifica o selecciona al cliente antes de guardar la venta en espera.", "warning");
+            document.getElementById("documento")?.focus();
+            return false;
+        }
+
+        if (noGuardado) {
+            if (disclosure) disclosure.open = true;
+            Swal.fire("Cliente no guardado", "Guarda el cliente antes de dejar la venta en espera.", "warning");
+            document.getElementById("btn-cliente-accion")?.focus();
+            return false;
+        }
+
+        const nombreGuardado = razon || "Público General";
+        v.alias = nombreGuardado;
+        v.fase = 1;
+        window.marcarVentaModificada?.(v.id);
+
+        const nuevoId = uidVenta();
+        POS.ventas[nuevoId] = crearVentaVacia(nuevoId);
+        POS.ventaActivaId = nuevoId;
+        POS.ventas[nuevoId].metodo_pago = "efectivo";
+
+        window.guardarPOSAhora?.();
+        window.limpiarFlujoVentaConfirmada?.();
+        window.showStep?.(1);
+        window.renderTodo?.();
+
+        if (window.Swal) {
+            Swal.fire({
+                icon: "success",
+                title: "Venta guardada en espera",
+                text: `Cliente: ${nombreGuardado}`,
+                timer: 1450,
+                showConfirmButton: false
+            }).then(() => {
+                document.getElementById("buscar_producto")?.focus();
+            });
+        }
+
+        return true;
+    }
+
     // EXPONER
     window.renderVentasEsperaPanel = renderVentasEsperaPanel;
     window.actualizarContadorVentasEspera = actualizarContadorVentasEspera;
+    window.guardarVentaActualEnEspera = guardarVentaActualEnEspera;
 
     document.addEventListener('venta:catalogo-atendida', event => {
         const pedidoId = Number(event.detail?.pedidoId || 0);
@@ -605,11 +707,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     cargarPedidosCatalogo();
-    // Sincronización casi en tiempo real entre dispositivos. El bloqueo evita
-    // solicitudes superpuestas cuando una respuesta tarda más de lo normal.
+    // Sincronización periódica entre dispositivos sin saturar el servidor ni el hilo principal.
     window.setInterval(() => {
         if (!document.hidden) cargarPedidosCatalogo(true);
-    }, 2000);
+    }, 8000);
 
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) cargarPedidosCatalogo(true);

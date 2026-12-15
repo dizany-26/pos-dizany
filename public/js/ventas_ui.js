@@ -106,7 +106,7 @@ async function solicitarAutorizacionDescuentos(venta) {
             <div class="position-relative">
                 <input id="swal-admin-clave" name="discount-admin-secret" class="form-control pe-5" type="password" autocomplete="one-time-code" data-lpignore="true" data-1p-ignore="true" maxlength="255" value="" readonly>
                 <button id="swal-admin-ver-clave" class="btn position-absolute top-50 end-0 translate-middle-y border-0 bg-transparent shadow-none text-muted me-1" type="button" tabindex="-1" title="Mostrar contraseña" aria-label="Mostrar contraseña">
-                    <i class="fas fa-eye" aria-hidden="true"></i>
+                    <i data-lucide="eye" width="16" height="16" class="dz-icon" aria-hidden="true"></i>
                 </button>
             </div>
         </div>`,
@@ -134,8 +134,8 @@ async function solicitarAutorizacionDescuentos(venta) {
                 clave.type = visible ? "password" : "text";
                 botonVer.title = visible ? "Mostrar contraseña" : "Ocultar contraseña";
                 botonVer.setAttribute("aria-label", botonVer.title);
-                botonVer.querySelector("i")?.classList.toggle("fa-eye", visible);
-                botonVer.querySelector("i")?.classList.toggle("fa-eye-slash", !visible);
+                botonVer.innerHTML = `<i data-lucide="${visible ? 'eye' : 'eye-off'}" width="16" height="16" class="dz-icon" aria-hidden="true"></i>`;
+                window.DizanyUI?.refreshIcons(botonVer);
                 clave.focus();
             });
         },
@@ -184,19 +184,28 @@ async function solicitarAutorizacionDescuentos(venta) {
 // showStep (GLOBAL)
 // ============================
 function showStep(n) {
+    const paso = Number(n) >= 2 ? 2 : 1;
     document.querySelectorAll(".step-panel").forEach(p => p.classList.remove("is-active"));
-    document.getElementById("step-" + n)?.classList.add("is-active");
+    document.getElementById("step-" + paso)?.classList.add("is-active");
 
     const v = ventaActiva();
-    if (v) v.fase = n;
+    if (v) v.fase = paso;
 
     if (typeof snapshotPOS === "function") {
         posSaveDebounced(snapshotPOS, 10);
     }
 
-    if (n === 2) {
+    if (paso === 2) {
         actualizarResumenClienteFase2();
+        actualizarPanelCobroUnificado();
+        if (window.esPanelMovilFullscreen?.()) {
+            document.querySelector(".treinta-col.derecha")?.classList.add("is-mobile-cart-open");
+            document.body.classList.add("mobile-cart-open");
+            document.getElementById("btn-carrito-movil")?.setAttribute("aria-expanded", "true");
+        }
     }
+
+    window.sincronizarEncabezadoPanelMovil?.(paso);
 }
 
 function actualizarResumenClienteFase2() {
@@ -273,7 +282,6 @@ function volcarUIaVentaActiva() {
     const tipoComprobante = document.getElementById("tipo_comprobante");
     const tipoDocumento = document.getElementById("tipo_documento_cliente");
     const informacionAdicional = document.getElementById("informacion_adicional");
-    const formatoPdf = document.getElementById("formato_pdf");
     const efectivoRecibido = document.getElementById("vuelto-paga");
     const vencimientoCredito = document.getElementById("credito-vencimiento");
     const clienteModo = document.querySelector('input[name="cliente_documento_modo"]:checked');
@@ -295,7 +303,7 @@ function volcarUIaVentaActiva() {
 
     v.metodo_pago = hiddenMetodoPago?.value || "";
     v.estado_pago = (estadoPago?.value || "pagado").toLowerCase();
-    v.formato_pdf = formatoPdf?.value || "a4";
+    v.formato_pdf = v.formato_pdf || "a4";
     v.efectivo_recibido = efectivoRecibido?.value || "";
     v.credit_due_date = vencimientoCredito?.value || "";
 
@@ -327,7 +335,6 @@ function restaurarVentaActivaEnUI() {
     const tipoComprobante = document.getElementById("tipo_comprobante");
     const tipoDocumento = document.getElementById("tipo_documento_cliente");
     const informacionAdicional = document.getElementById("informacion_adicional");
-    const formatoPdf = document.getElementById("formato_pdf");
     const efectivoRecibido = document.getElementById("vuelto-paga");
     const vencimientoCredito = document.getElementById("credito-vencimiento");
 
@@ -345,7 +352,6 @@ function restaurarVentaActivaEnUI() {
     if (razonInput)     razonInput.value     = v.cliente?.razon || "";
     if (direccionInput) direccionInput.value = v.cliente?.direccion || "";
     if (informacionAdicional) informacionAdicional.value = v.informacion_adicional;
-    if (formatoPdf) formatoPdf.value = v.formato_pdf || "a4";
     if (efectivoRecibido) efectivoRecibido.value = v.efectivo_recibido || "";
     if (vencimientoCredito) vencimientoCredito.value = v.credit_due_date || "";
 
@@ -355,6 +361,7 @@ function restaurarVentaActivaEnUI() {
 
     if (estadoPago) {
         estadoPago.value = v.estado_pago || "pagado";
+        window.jQuery?.(estadoPago).trigger("change.select2");
         manejarEstadoVenta();
     }
 
@@ -373,27 +380,11 @@ function restaurarVentaActivaEnUI() {
         }
     }
 
-    // La venta restaurada puede tener un método distinto al que estaba visible
-    // anteriormente. Recalcular siempre el flujo evita mostrar "Confirmar venta"
-    // mientras la interfaz indica Efectivo.
-    actualizarBotonesSegunMetodoPagado();
-
-    const fase = v.fase || 1;
+    const fase = Number(v.fase || 1) >= 2 ? 2 : 1;
     showStep(fase);
 
-    // Los importes de la fase final son valores derivados del carrito. Al
-    // recargar la página, reconstruirlos evita mostrar un cierre vacío aunque
-    // los productos sí se hayan recuperado desde localStorage.
-    if (fase === 3) {
-        const estado = (estadoPago?.value || v.estado_pago || "pagado").toLowerCase();
-        if (estado === "credito" || estado === "pendiente") {
-            prepararFase3Credito();
-        } else {
-            prepararFase3();
-        }
-    }
-
     actualizarResumenClienteFase2();
+    actualizarPanelCobroUnificado();
 
     document.querySelectorAll(".step2-voucher-option").forEach(button => {
         button.addEventListener("click", () => {
@@ -431,26 +422,31 @@ function limpiarFlujoVentaConfirmada() {
     const inputPaga = document.getElementById("vuelto-paga");
     const inputVuelto = document.getElementById("vuelto-mostrar");
     const vencimiento = document.getElementById("credito-vencimiento");
-    const tituloFase3 = document.getElementById("step3-titulo");
     const pagoLabel = document.getElementById("step3-pago-label");
     const resultadoLabel = document.getElementById("step3-resultado-label");
 
-    if (estadoPago) estadoPago.value = "pagado";
+    if (estadoPago) {
+        estadoPago.value = "pagado";
+        window.jQuery?.(estadoPago).trigger("change.select2");
+    }
     if (inputTotal) inputTotal.value = "0.00";
-    if (inputPaga) inputPaga.value = "";
+    if (inputPaga) {
+        inputPaga.value = "";
+        inputPaga.placeholder = "Opcional";
+        inputPaga.classList.remove("is-invalid");
+    }
     if (inputVuelto) inputVuelto.value = "S/ 0.00";
     if (vencimiento) {
         vencimiento.value = "";
         vencimiento.required = false;
     }
-    if (inputPaga) inputPaga.placeholder = "Opcional";
-    if (tituloFase3) tituloFase3.textContent = "Calcula el cambio de tu venta";
     if (pagoLabel) pagoLabel.textContent = "Efectivo recibido";
     if (resultadoLabel) resultadoLabel.textContent = "Vuelto";
 
+    document.getElementById("checkout-dynamic-panel")?.classList.add("d-none");
     document.getElementById("credito-vencimiento-wrap")?.classList.add("d-none");
-    document.getElementById("step3-pago-wrap")?.classList.remove("d-none");
-    document.getElementById("step3-resultado-wrap")?.classList.remove("d-none");
+    document.getElementById("step3-pago-wrap")?.classList.add("d-none");
+    document.getElementById("step3-resultado-wrap")?.classList.add("d-none");
     window.limpiarPagoMixto?.();
 
     restaurarVentaActivaEnUI();
@@ -488,10 +484,16 @@ function actualizarResumen() {
     const opGravadasInput = document.querySelector('[name="op_gravadas"]');
     const totalInput      = document.querySelector('[name="total"]');
     const montoPagadoInput = document.querySelector('[name="monto_pagado"]');
+    const vueltoTotalInput = document.getElementById("vuelto-total-venta");
 
     if (opGravadasInput) opGravadasInput.value = subtotal.toFixed(2);
     if (totalInput) totalInput.value = total.toFixed(2);
     if (montoPagadoInput) montoPagadoInput.value = total.toFixed(2);
+    if (vueltoTotalInput) vueltoTotalInput.value = formatPrecioDinamico(total);
+
+    if (document.getElementById("step-2")?.classList.contains("is-active")) {
+        actualizarPanelCobroUnificado();
+    }
 }
 
 // ============================
@@ -518,17 +520,21 @@ function actualizarBotonCarrito() {
     mobileLauncher?.classList.toggle("has-items", cantidad > 0);
 
     if (cantidad === 0) {
-        btnIrStep2.innerHTML = `0 Continuar`;
         btnIrStep2.disabled = true;
+        btnIrStep2.innerHTML = `
+            <span class="ds-badge ds-badge-secondary me-2">0</span>
+            <span class="flex-grow-1 text-start">Continuar</span>
+            <span class="fw-semibold ds-num">S/ ${totalFormateado}</span>
+        `;
         return;
     }
 
     btnIrStep2.disabled = false;
     btnIrStep2.innerHTML = `
-        <span class="badge bg-dark me-2">${cantidad}</span>
+        <span class="ds-badge ds-badge-secondary me-2">${cantidad}</span>
         <span class="flex-grow-1 text-start">Continuar</span>
-        <span class="fw-semibold">S/ ${totalFormateado}</span>
-        <i class="fas fa-arrow-right ms-2"></i>
+        <span class="fw-semibold ds-num">S/ ${totalFormateado}</span>
+        <i data-lucide="arrow-right" width="15" height="15" class="dz-icon ms-2"></i>
     `;
 }
 
@@ -574,100 +580,94 @@ function actualizarMontosRapidosEfectivo(total) {
 }
 
 // ============================
-// Preparar fase 3: PAGADO (vuelto)
+// Panel unificado de cobro (#step-2 Finalizar venta)
 // ============================
-function prepararFase3() {
-    document.getElementById("step-3")?.setAttribute("data-payment-state", "pagado");
+function actualizarPanelCobroUnificado() {
+    const panel = document.getElementById("checkout-dynamic-panel");
+    const pagoWrap = document.getElementById("step3-pago-wrap");
+    const resultadoWrap = document.getElementById("step3-resultado-wrap");
+    const mixtoWrap = document.getElementById("pago-mixto-wrap");
+    const dueWrap = document.getElementById("credito-vencimiento-wrap");
+    const quickCash = document.getElementById("step3-quick-cash");
     const inputTotalVenta = document.getElementById("vuelto-total-venta");
-    const inputPaga       = document.getElementById("vuelto-paga");
-    const inputVuelto     = document.getElementById("vuelto-mostrar");
+    const inputPaga = document.getElementById("vuelto-paga");
+    const inputVuelto = document.getElementById("vuelto-mostrar");
+    const dueInput = document.getElementById("credito-vencimiento");
+    const pagoLabel = document.getElementById("step3-pago-label");
+    const resultadoLabel = document.getElementById("step3-resultado-label");
 
-    const { total } = calcularTotal();
+    const estado = (document.getElementById("estado_pago")?.value || "pagado").toLowerCase();
+    const metodo = (document.getElementById("metodo_pago")?.value || "").toLowerCase();
+    const { total } = typeof calcularTotal === "function" ? calcularTotal() : { total: 0 };
 
-    if (document.getElementById("metodo_pago")?.value === "mixto") {
-        document.getElementById("step3-quick-cash")?.classList.add("d-none");
+    if (inputTotalVenta) inputTotalVenta.value = formatPrecioDinamico(total);
+    document.getElementById("step-2")?.setAttribute("data-payment-state", estado);
+
+    [pagoWrap, resultadoWrap, mixtoWrap, dueWrap, quickCash].forEach(el => el?.classList.add("d-none"));
+    if (dueInput) dueInput.required = false;
+
+    if (estado === "pendiente") {
+        panel?.classList.remove("d-none");
+        dueWrap?.classList.remove("d-none");
+        if (dueInput) {
+            dueInput.required = true;
+            dueInput.value = ventaActiva()?.credit_due_date || dueInput.value || new Date().toISOString().slice(0, 10);
+            ventaActiva().credit_due_date = dueInput.value;
+            guardarPOSAhora();
+        }
+        return;
+    }
+
+    if (estado === "credito") {
+        panel?.classList.remove("d-none");
+        pagoWrap?.classList.remove("d-none");
+        resultadoWrap?.classList.remove("d-none");
+        dueWrap?.classList.remove("d-none");
+        if (pagoLabel) pagoLabel.textContent = "Adelanto recibido";
+        if (resultadoLabel) resultadoLabel.textContent = "Saldo pendiente";
+        if (inputPaga) {
+            inputPaga.value = ventaActiva()?.efectivo_recibido || "";
+            inputPaga.placeholder = "Ingresa el adelanto (0 si no deja)";
+            inputPaga.classList.remove("is-invalid");
+        }
+        if (dueInput) {
+            dueInput.required = true;
+            dueInput.value = ventaActiva()?.credit_due_date || dueInput.value || new Date().toISOString().slice(0, 10);
+            ventaActiva().credit_due_date = dueInput.value;
+            guardarPOSAhora();
+        }
+        if (inputVuelto) inputVuelto.value = `Saldo pendiente: S/ ${formatPrecioDinamico(total)}`;
+        inputPaga?.dispatchEvent(new Event("input", { bubbles: true }));
+        return;
+    }
+
+    if (metodo === "mixto") {
+        panel?.classList.remove("d-none");
+        mixtoWrap?.classList.remove("d-none");
         window.prepararPagoMixto?.(total);
         return;
     }
 
-    document.getElementById("pago-mixto-wrap")?.classList.add("d-none");
-
-    if (inputTotalVenta) inputTotalVenta.value = formatPrecioDinamico(total);
-    if (inputPaga) {
-        inputPaga.value = ventaActiva()?.efectivo_recibido || "";
-        inputPaga.placeholder = "Opcional";
+    if (metodo === "efectivo") {
+        panel?.classList.remove("d-none");
+        pagoWrap?.classList.remove("d-none");
+        resultadoWrap?.classList.remove("d-none");
+        if (pagoLabel) pagoLabel.textContent = "Efectivo recibido";
+        if (resultadoLabel) resultadoLabel.textContent = "Vuelto";
+        if (inputPaga) {
+            inputPaga.value = ventaActiva()?.efectivo_recibido || "";
+            inputPaga.placeholder = "Importe exacto (opcional)";
+        }
+        if (inputVuelto) inputVuelto.value = "S/ 0.00";
+        actualizarMontosRapidosEfectivo(total);
+        inputPaga?.dispatchEvent(new Event("input", { bubbles: true }));
+        return;
     }
-    if (inputVuelto) inputVuelto.value = "S/ 0.00";
-    actualizarMontosRapidosEfectivo(total);
 
-    document.getElementById("step3-titulo").textContent = "Calcula el cambio de tu venta";
-    document.getElementById("step3-pago-wrap")?.classList.remove("d-none");
-    document.getElementById("step3-resultado-wrap")?.classList.remove("d-none");
-    document.getElementById("step3-pago-label").textContent = "Efectivo recibido";
-    document.getElementById("step3-resultado-label").textContent = "Vuelto";
-    const dueWrap = document.getElementById("credito-vencimiento-wrap");
-    const dueInput = document.getElementById("credito-vencimiento");
-    // Una venta pagada no genera saldo ni cuotas.
-    dueWrap?.classList.add("d-none");
-    if (dueInput) {
-        dueInput.required = false;
-        dueInput.value = ventaActiva()?.credit_due_date || "";
-    }
-    inputPaga?.dispatchEvent(new Event("input", { bubbles: true }));
+    // Yape, Plin, Tarjeta, Transferencia u Otro (pagado): confirmación directa sin campos extra.
+    panel?.classList.add("d-none");
 }
 
-// ============================
-// Preparar fase 3: CRÉDITO (adelanto)
-// ============================
-function prepararFase3Credito() {
-    const inputTotalVenta = document.getElementById("vuelto-total-venta");
-    const inputPaga       = document.getElementById("vuelto-paga");
-    const inputVuelto     = document.getElementById("vuelto-mostrar");
-
-    const { total } = calcularTotal();
-    const estado = (document.getElementById("estado_pago")?.value || "pendiente").toLowerCase();
-    document.getElementById("step-3")?.setAttribute("data-payment-state", estado);
-    document.getElementById("step3-quick-cash")?.classList.add("d-none");
-
-    if (inputTotalVenta) inputTotalVenta.value = formatPrecioDinamico(total);
-
-    document.getElementById("step3-titulo").textContent = estado === "pendiente"
-        ? "Confirmar venta fiada"
-        : "Configurar venta al crédito";
-
-    const pagoWrap = document.getElementById("step3-pago-wrap");
-    const resultadoWrap = document.getElementById("step3-resultado-wrap");
-    const pagoLabel = document.getElementById("step3-pago-label");
-    const resultadoLabel = document.getElementById("step3-resultado-label");
-
-    pagoWrap?.classList.toggle("d-none", estado === "pendiente");
-    resultadoWrap?.classList.toggle("d-none", estado === "pendiente");
-
-    if (inputPaga) {
-        inputPaga.value = ventaActiva()?.efectivo_recibido || "";
-        inputPaga.placeholder = "Ingresa el adelanto";
-    }
-    if (pagoLabel) pagoLabel.textContent = "Adelanto recibido";
-    if (resultadoLabel) {
-        resultadoLabel.textContent = "Saldo pendiente";
-        resultadoLabel.classList.remove("d-none");
-    }
-
-    if (inputVuelto) inputVuelto.value = "";
-
-    const dueWrap = document.getElementById("credito-vencimiento-wrap");
-    const dueInput = document.getElementById("credito-vencimiento");
-    dueWrap?.classList.remove("d-none");
-    if (dueInput) {
-        dueInput.required = true;
-        dueInput.value = ventaActiva()?.credit_due_date || dueInput.value || new Date().toISOString().slice(0, 10);
-        ventaActiva().credit_due_date = dueInput.value;
-        guardarPOSAhora();
-    }
-    inputPaga?.dispatchEvent(new Event("input", { bubbles: true }));
-}
-
-// ============================
 function activarEfectivoPorDefecto(items, hiddenMetodoPago) {
     items.forEach(i => {
         i.classList.remove("active");
@@ -680,24 +680,6 @@ function activarEfectivoPorDefecto(items, hiddenMetodoPago) {
         hiddenMetodoPago.value = "efectivo";
     }
 }
-function actualizarBotonesSegunMetodoPagado() {
-    const estado = document.getElementById("estado_pago")?.value?.toLowerCase();
-    const metodo = document.getElementById("metodo_pago")?.value;
-
-    const btnIrStep3 = document.getElementById("btn-ir-step3");
-    const btnConfirmarDirecto = document.getElementById("btn-confirmar-venta-directo");
-
-    if (estado !== "pagado") return;
-
-    if (metodo === "efectivo" || metodo === "mixto") {
-        if (btnIrStep3) btnIrStep3.style.display = "";
-        if (btnConfirmarDirecto) btnConfirmarDirecto.style.display = "none";
-    } else if (metodo) {
-        if (btnIrStep3) btnIrStep3.style.display = "none";
-        if (btnConfirmarDirecto) btnConfirmarDirecto.style.display = "block";
-    }
-}
-
 
 // Estado de venta: dinámica pago
 // ============================
@@ -705,104 +687,42 @@ function manejarEstadoVenta() {
     const estadoPagoSelect = document.getElementById("estado_pago");
     const hiddenMetodoPago = document.getElementById("metodo_pago");
     const items = document.querySelectorAll(".metodo-pago-item");
-    const btnIrStep3 = document.getElementById("btn-ir-step3");
-    const btnConfirmarDirecto = document.getElementById("btn-confirmar-venta-directo");
     const opcionesMetodoPago = document.querySelector(".metodo-pago-opciones");
 
     const estado = (estadoPagoSelect?.value || "pagado").toLowerCase();
     opcionesMetodoPago?.classList.toggle("is-pending", estado === "pendiente");
 
-    const labelVuelto = Array.from(
-        document.querySelectorAll("label.form-label")
-        ).find(l => l.textContent.trim().toLowerCase() === "vuelto");
-
-
     items.forEach(i => i.classList.remove("d-none", "active"));
 
-    if (btnIrStep3) {
-        btnIrStep3.style.display = "";
-        btnIrStep3.innerHTML = `Continuar <i class="fas fa-arrow-right ms-2"></i>`;
-    }
-
-    if (btnConfirmarDirecto) btnConfirmarDirecto.style.display = "none";
-
-    if (hiddenMetodoPago) hiddenMetodoPago.value = "";
-
-    // 🟡 PENDIENTE
     if (estado === "pendiente") {
         items.forEach(i => {
             if (i.dataset.value !== "otro") i.classList.add("d-none");
             else i.classList.add("active");
         });
-
         if (hiddenMetodoPago) hiddenMetodoPago.value = "otro";
-        if (btnIrStep3) {
-            btnIrStep3.style.display = "";
-            btnIrStep3.innerHTML = `Continuar <i class="fas fa-arrow-right ms-2"></i>`;
-        }
-        // El paso siguiente solo mostrará total y vencimiento.
-        if (labelVuelto) {
-            labelVuelto.classList.remove("d-none");
-        }
-
-        if (btnConfirmarDirecto) btnConfirmarDirecto.style.display = "none";
+        actualizarPanelCobroUnificado();
         return;
     }
 
-    // 🔵 CRÉDITO
     if (estado === "credito") {
-
-        // ✅ MOSTRAR TODOS LOS MÉTODOS DE PAGO
         items.forEach(i => {
-            i.classList.remove("d-none");
-            i.classList.remove("active");
+            i.classList.remove("d-none", "active");
             if (i.dataset.value === "mixto") i.classList.add("d-none");
         });
-        // ✅ efectivo activo por defecto
         activarEfectivoPorDefecto(items, hiddenMetodoPago);
-                // ❌ NO forzar método
-        
-
-        // botón continuar
-        if (btnIrStep3) {
-            btnIrStep3.style.display = "";
-            btnIrStep3.innerHTML = `Continuar <i class="fas fa-arrow-right ms-2"></i>`;
-        }
-        // 🔥 OCULTAR TEXTO "Vuelto" EN CRÉDITO
-        if (labelVuelto) {
-            labelVuelto.classList.add("d-none");
-        }
-
-        if (btnConfirmarDirecto) btnConfirmarDirecto.style.display = "none";
+        actualizarPanelCobroUnificado();
         return;
     }
 
-    // 🟢 PAGADO (por defecto) -> todo visible
-
-if (estado === "pagado") {
-
-    // mostrar métodos
-    items.forEach(i => i.classList.remove("d-none", "active"));
-
-    // efectivo por defecto
-    const efectivo = document.querySelector(
-        '.metodo-pago-item[data-value="efectivo"]'
-    );
-    if (efectivo) {
-        efectivo.classList.add("active");
-        if (hiddenMetodoPago) hiddenMetodoPago.value = "efectivo";
+    // Pagado: todos los métodos visibles, efectivo seleccionado si no hay otro válido.
+    const actual = (hiddenMetodoPago?.value || "").toLowerCase();
+    const metodoValido = actual && document.querySelector(`.metodo-pago-item[data-value="${actual}"]`);
+    if (metodoValido) {
+        metodoValido.classList.add("active");
+    } else {
+        activarEfectivoPorDefecto(items, hiddenMetodoPago);
     }
-
-    // mostrar texto vuelto
-    if (labelVuelto) {
-        labelVuelto.classList.remove("d-none");
-    }
-
-    // 🔥 DECIDIR BOTÓN SEGÚN MÉTODO
-    actualizarBotonesSegunMetodoPagado();
-    return;
-}
-
+    actualizarPanelCobroUnificado();
 }
 
 // ============================
@@ -810,9 +730,7 @@ if (estado === "pagado") {
 // ============================
 document.addEventListener("DOMContentLoaded", () => {
 
-    ["btn-cerrar-step2", "btn-cerrar-step3"].forEach(id => {
-        document.getElementById(id)?.addEventListener("click", () => showStep(1));
-    });
+    document.getElementById("btn-cerrar-step2")?.addEventListener("click", () => showStep(1));
 
     document.getElementById("step3-quick-cash")?.addEventListener("click", event => {
         const boton = event.target.closest(".step3-quick-cash-btn");
@@ -894,34 +812,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // ============================
-    // MÉTODOS DE PAGO - SELECCIÓN ÚNICA
-    // ============================
-    document.querySelectorAll(".metodo-pago-item").forEach(item => {
-        item.addEventListener("click", () => {
-
-            const hiddenMetodoPago = document.getElementById("metodo_pago");
-
-            // 🔥 1. DESACTIVAR TODOS
-            document.querySelectorAll(".metodo-pago-item")
-                .forEach(i => i.classList.remove("active"));
-
-            // 🔥 2. ACTIVAR SOLO EL CLICKEADO
-            item.classList.add("active");
-
-            // 🔥 3. GUARDAR VALOR REAL
-            if (hiddenMetodoPago) {
-                hiddenMetodoPago.value = item.dataset.value;
-            }
-
-            // 🔥 4. AJUSTAR BOTONES SEGÚN ESTADO + MÉTODO
-            if (typeof actualizarBotonesSegunMetodoPagado === "function") {
-                actualizarBotonesSegunMetodoPagado();
-            }
-        });
-    });
-
-    // Cliente/método pago -> volcar
+    // Cliente / método de pago -> volcar y actualizar panel dinámico unificado
     const documentoInput = document.getElementById("documento");
     const razonInput     = document.getElementById("razon_social");
     const direccionInput = document.getElementById("direccion");
@@ -937,21 +828,19 @@ document.addEventListener("DOMContentLoaded", () => {
             item.classList.add("active");
             if (hiddenMetodoPago) hiddenMetodoPago.value = item.dataset.value;
             volcarUIaVentaActiva();
+            actualizarPanelCobroUnificado();
         });
     });
 
-    // Navegación steps
+    // Navegación steps (solo Carrito <-> Finalizar venta)
     const btnIrStep2 = document.getElementById("btn-ir-step2");
     const btnVolverStep1 = document.getElementById("btn-volver-step1") || document.getElementById("btn-volver-carrito");
-    const btnIrStep3 = document.getElementById("btn-ir-step3");
-    const btnVolverStep2 = document.getElementById("btn-volver-step2") || document.getElementById("btn-vuelto-atras");
 
     btnIrStep2?.addEventListener("click", async () => {
         const v = ventaActiva();
         if (!v.productos.length) return mostrarAlerta("Agrega al menos un producto antes de continuar.");
-        // 🔥 VALIDAR STOCK ANTES DE CONTINUAR
         if (!validarStockVentaActiva()) {
-            return; // 🚫 no avanzar
+            return;
         }
         const descuentos = productosParaAutorizarDescuento(v);
         if (descuentos.length && !window.USUARIO_ES_ADMIN) {
@@ -972,81 +861,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     btnVolverStep1?.addEventListener("click", () => showStep(1));
-    btnVolverStep2?.addEventListener("click", () => showStep(2));
 
-    btnIrStep3?.addEventListener("click", (e) => {
-        e.preventDefault();
-
-        volcarUIaVentaActiva();
-
-        const v = ventaActiva();
-        const estado = (estadoPagoSelect?.value || "pagado").toLowerCase();
-
-        const documento  = (v.cliente?.documento || "").trim();
-        const razon      = (v.cliente?.razon || "").trim();
-        const noGuardado = !!v.cliente?.no_guardado;
-        const metodo     = (v.metodo_pago || "").trim();
-        const comprobante = document.getElementById("tipo_comprobante")?.value || "boleta";
-        const modoCliente = v.cliente_modo || "sin_documento";
-        const tipoDoc = v.tipo_documento || "dni";
-
-        if (comprobante === "factura" && (tipoDoc !== "ruc" || documento.length !== 11 || !razon)) {
-            document.getElementById("step2-cliente-disclosure")?.setAttribute("open", "");
-            Swal.fire("RUC requerido", "La factura requiere seleccionar un cliente registrado con RUC de 11 dígitos.", "warning");
-            return;
-        }
-
-        if (modoCliente === "con_documento" && (!documento || !razon)) {
-            document.getElementById("step2-cliente-disclosure")?.setAttribute("open", "");
-            Swal.fire("Cliente requerido", "Consulta y selecciona un cliente antes de continuar.", "warning");
-            return;
-        }
-
-        if (noGuardado) {
-            document.getElementById("step2-cliente-disclosure")?.setAttribute("open", "");
-            Swal.fire("Cliente no guardado", "Debes guardar el cliente.", "warning");
-            return;
-        }
-
-        if (!validarStockVentaActiva()) {
-            return;
-        }
-
-        // pendiente -> fase 3 sin campos de pago ni vuelto
-        if (estado === "pendiente") {
-            prepararFase3Credito();
-            showStep(3);
-            return;
-        }
-
-        // crédito -> fase 3 con adelanto
-        if (estado === "credito") {
-            prepararFase3Credito();
-            showStep(3);
-            return;
-        }
-
-        // pagado -> requiere método
-        if (!metodo) {
-            Swal.fire("Método de pago", "Selecciona un método de pago.", "warning");
-            return;
-        }
-
-        if (!validarStockVentaActiva()) {
-            return;
-        }
-
-        prepararFase3();
-        showStep(3);
-    });
-
-    // Vuelto / saldo
+    // Vuelto / saldo en vivo
     const inputTotalVenta = document.getElementById("vuelto-total-venta");
     const inputPaga       = document.getElementById("vuelto-paga");
     const inputVuelto     = document.getElementById("vuelto-mostrar");
 
     inputPaga?.addEventListener("input", () => {
-        const monto = parseFloat(inputPaga.value || 0);
+        const rawVal = String(inputPaga.value || "").trim();
+        const monto = parseFloat(rawVal || 0);
         const total = parseFloat(inputTotalVenta?.value || 0);
         const estado = (estadoPagoSelect?.value || "pagado").toLowerCase();
 
@@ -1062,13 +885,17 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         if (estado === "credito") {
-            let saldo = total - monto;
+            inputPaga.classList.remove("is-invalid");
+            let saldo = total - (Number.isFinite(monto) ? monto : 0);
             if (saldo < 0) saldo = 0;
             if (inputVuelto) inputVuelto.value = `Saldo pendiente: S/ ${formatPrecioDinamico(saldo)}`;
             return;
         }
 
-        let vuelto = monto - total;
+        const insuficiente = rawVal !== "" && (!Number.isFinite(monto) || monto < total);
+        inputPaga.classList.toggle("is-invalid", insuficiente);
+
+        let vuelto = (Number.isFinite(monto) ? monto : 0) - total;
         if (vuelto < 0) vuelto = 0;
         if (inputVuelto) inputVuelto.value = `S/ ${formatPrecioDinamico(vuelto)}`;
     });
@@ -1076,12 +903,6 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("credito-vencimiento")?.addEventListener("change", event => {
         const venta = ventaActiva();
         venta.credit_due_date = event.target.value || "";
-        guardarPOSAhora();
-    });
-
-    document.getElementById("formato_pdf")?.addEventListener("change", event => {
-        const venta = ventaActiva();
-        venta.formato_pdf = event.target.value || "a4";
         guardarPOSAhora();
     });
 
@@ -1102,5 +923,59 @@ window.limpiarFlujoVentaConfirmada = limpiarFlujoVentaConfirmada;
 window.actualizarResumen = actualizarResumen;
 window.actualizarBotonCarrito = actualizarBotonCarrito;
 window.manejarEstadoVenta = manejarEstadoVenta;
-window.prepararFase3 = prepararFase3;
-window.prepararFase3Credito = prepararFase3Credito;
+window.actualizarPanelCobroUnificado = actualizarPanelCobroUnificado;
+window.prepararFase3 = actualizarPanelCobroUnificado;
+window.prepararFase3Credito = actualizarPanelCobroUnificado;
+
+document.addEventListener("DOMContentLoaded", () => {
+    const categoriasTrack = document.querySelector(".ventas-categorias");
+    if (!categoriasTrack) return;
+
+    categoriasTrack.addEventListener("wheel", (event) => {
+        if (window.innerWidth < 992) return;
+        if (categoriasTrack.scrollWidth <= categoriasTrack.clientWidth) return;
+        if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+        event.preventDefault();
+        categoriasTrack.scrollLeft += event.deltaY;
+    }, { passive: false });
+
+    let isPointerDown = false;
+    let dragged = false;
+    let startX = 0;
+    let startScrollLeft = 0;
+
+    categoriasTrack.addEventListener("mousedown", (event) => {
+        if (window.innerWidth < 992 || event.button !== 0) return;
+        isPointerDown = true;
+        dragged = false;
+        startX = event.pageX;
+        startScrollLeft = categoriasTrack.scrollLeft;
+    });
+
+    window.addEventListener("mousemove", (event) => {
+        if (!isPointerDown) return;
+        const delta = event.pageX - startX;
+        if (!dragged && Math.abs(delta) > 5) {
+            dragged = true;
+            categoriasTrack.classList.add("is-dragging");
+        }
+        if (dragged) {
+            categoriasTrack.scrollLeft = startScrollLeft - delta;
+        }
+    });
+
+    window.addEventListener("mouseup", () => {
+        if (!isPointerDown) return;
+        isPointerDown = false;
+        categoriasTrack.classList.remove("is-dragging");
+        if (dragged) {
+            window.setTimeout(() => { dragged = false; }, 0);
+        }
+    });
+
+    categoriasTrack.addEventListener("click", (event) => {
+        if (!dragged) return;
+        event.preventDefault();
+        event.stopPropagation();
+    }, true);
+});

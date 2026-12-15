@@ -1,14 +1,10 @@
 @extends('layouts.app')
 
-@push('styles')
-    <link href="{{ asset('css/productos.css') }}?v={{ filemtime(public_path('css/productos.css')) }}" rel="stylesheet" />
-    <link href="{{ asset('css/mostrar_detalles_productos.css') }}?v={{ filemtime(public_path('css/mostrar_detalles_productos.css')) }}" rel="stylesheet" />
-@endpush
 
 {{-- Botón atrás (opcional) --}}
 @section('header-back')
 <button class="btn-header-back" onclick="history.back()">
-    <i class="fas fa-arrow-left"></i>
+    <i data-lucide="arrow-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
 </button>
 @endsection
 
@@ -21,13 +17,11 @@ Productos
 @section('header-buttons')
 @if(auth()->user()->esAdmin() || auth()->user()->tienePermiso('productos.create'))
 <a href="{{ route('productos.create') }}" class="btn-gasto">
-    <i class="fa-solid fa-plus"></i>
+    <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
     <span class="btn-text">Nuevo producto</span>
 </a>
 @endif
 @endsection
-
-@section('content')
 
 @section('content')
 
@@ -36,7 +30,7 @@ Productos
     {{-- HEADER --}}
     <div class="card-header text-center pt-4">
         <h4 class="mb-0 fw-semibold products-list-title">
-            <i class="fa-solid fa-box me-2 text-primary"></i>
+            <i data-lucide="box" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>
             <span>Lista de Productos</span>
             <span class="products-total-badge" title="Total de productos registrados">
                 <strong>{{ number_format($totalProductos) }}</strong>
@@ -53,7 +47,7 @@ Productos
             id="productosFiltros"
             class="row g-3 align-items-end mb-4">
 
-            <div class="col-md-3">
+            <div class="col-12 col-sm-6 col-xl-3">
                 <select name="categoria_id" class="form-select ui-input">
                     <option value="">- Todas las Categorías -</option>
                     @foreach($categorias as $categoria)
@@ -65,7 +59,7 @@ Productos
                 </select>
             </div>
 
-            <div class="col-md-3">
+            <div class="col-12 col-sm-6 col-xl-3">
                 <select name="marca_id" class="form-select ui-input">
                     <option value="">- Todas las Marcas -</option>
                     @foreach($marcas as $marca)
@@ -77,9 +71,9 @@ Productos
                 </select>
             </div>
 
-            <div class="col-md-4">
+            <div class="col-12 col-md-8 col-xl-4">
                 <div class="ui-search-wrapper">
-                    <i class="fas fa-search ui-search-icon"></i>
+                    <i data-lucide="search" width="15" height="15" stroke-width="1.85" class="ui-search-icon dz-icon"></i>
                     <input type="search"
                         name="search"
                         class="form-control ui-input ui-search-input"
@@ -88,10 +82,10 @@ Productos
                 </div>
             </div>
 
-            <div class="col-md-2 d-flex justify-content-start">
+            <div class="col-12 col-md-4 col-xl-2 d-flex justify-content-md-end">
                 <a href="{{ route('productos.export') }}"
-                class="btn-soft btn-soft-success d-flex align-items-center gap-2 px-3">
-                    <i class="fa-solid fa-file-excel"></i>
+                class="btn-soft btn-soft-success d-inline-flex align-items-center justify-content-center gap-2 px-3 w-100">
+                    <i data-lucide="file-spreadsheet" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                     <span>Exportar Excel</span>
                 </a>
             </div>
@@ -100,7 +94,7 @@ Productos
         <!-- Tabla de productos -->
         <div class="table-responsive productos-table-scroll">
             <table class="table table-hover align-middle mb-0 ui-table text-nowrap productos-table">
-                <thead class="table-light">
+                <thead>
                     <tr>
                         <th class="text-center">Imagen</th>
                         <th class="text-center">Código de Barras</th>
@@ -122,10 +116,11 @@ Productos
 
                         <td data-label="Imagen" class="text-center ui-card-image">
                             @if($producto->imagen)
-                                <img src="{{ asset('uploads/productos/' . $producto->imagen) }}" 
+                                <img src="{{ $producto->imagenUrl() }}" 
                                     alt="Imagen actual" 
-                                    class="img-thumbnail" 
-                                    style="width: 80px; height: 80px; object-fit: contain; background-color: #f8f9fa;">
+                                    class="img-thumbnail producto-thumb-img"
+                                    loading="lazy"
+                                    decoding="async">
                             @endif
                         </td>
 
@@ -180,7 +175,7 @@ Productos
 
                                 <a href="{{ route('productos.edit', $producto->id) }}"
                                     class="btn-soft btn-soft-warning btn-soft-icon">
-                                    <i class="fa-solid fa-pen"></i>
+                                    <i data-lucide="pencil" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                 </a>
 
                                 <form action="{{ route('productos.toggleEstado', $producto->id) }}" method="POST">
@@ -190,13 +185,13 @@ Productos
                                         <button type="submit"
                                             class="btn-soft btn-soft-success btn-soft-icon"
                                             title="Activo: clic para desactivar">
-                                            <i class="fas fa-toggle-on"></i>
+                                            <i data-lucide="check-circle-2" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                         </button>
                                     @else
                                         <button type="submit"
                                             class="btn-soft btn-soft-danger btn-soft-icon"
                                             title="Inactivo: clic para activar">
-                                            <i class="fas fa-toggle-off"></i>
+                                            <i data-lucide="pause" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                         </button>
                                     @endif
                                 </form>
@@ -206,7 +201,7 @@ Productos
                                     title="Ver detalles"
                                     aria-label="Ver detalles del producto"
                                     data-id="{{ $producto->id }}">
-                                    <i class="fa-solid fa-eye"></i>
+                                    <i data-lucide="eye" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                 </a>
 
                             </div>
@@ -234,15 +229,15 @@ Productos
 
 <!-- Modal para ver detalles del producto -->
 <div class="modal fade" id="productoModal" tabindex="-1">
-    <div class="modal-dialog modal-xl">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
         <div class="modal-content">
 
            <div class="modal-header">
                 <h5 class="modal-title">
-                    <i class="fa-solid fa-box me-2 text-primary"></i>
+                    <i data-lucide="box" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>
                     Detalles del Producto
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
 
             <div class="modal-body product-detail-body">
@@ -270,7 +265,7 @@ Productos
                 <div class="product-detail-grid">
                     <section class="detail-panel">
                         <div class="detail-panel-title">
-                            <i class="fas fa-circle-info"></i>
+                            <i data-lucide="info" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <h6>Información general</h6>
                         </div>
                         <dl class="detail-data-list">
@@ -283,7 +278,7 @@ Productos
 
                     <section class="detail-panel detail-panel-wide">
                         <div class="detail-panel-title">
-                            <i class="fas fa-layer-group"></i>
+                            <i data-lucide="layers" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <h6>Presentaciones y precios de venta</h6>
                         </div>
                         <div id="modalPresentaciones" class="presentation-detail-grid"></div>
@@ -292,7 +287,7 @@ Productos
 
                 <section class="detail-panel">
                     <div class="detail-panel-title">
-                        <i class="fas fa-warehouse"></i>
+                        <i data-lucide="warehouse" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                         <h6>Resumen de inventario</h6>
                     </div>
                     <div class="inventory-summary-grid">
@@ -305,11 +300,11 @@ Productos
 
                 <section class="detail-panel">
                     <div class="detail-panel-title">
-                        <i class="fas fa-boxes-stacked"></i>
+                        <i data-lucide="boxes" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                         <h6>Detalle de lotes</h6>
                     </div>
                     <div class="detail-scroll-hint">
-                        <i class="fas fa-arrows-left-right"></i>
+                        <i data-lucide="arrow-up-down" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                         Desliza horizontalmente para ver todas las columnas
                     </div>
                     <div class="table-responsive detail-lots-scroll">
@@ -439,9 +434,7 @@ Productos
             ===================== */
             $('#modalImagen').attr(
                 'src',
-                r.imagen
-                    ? `/uploads/productos/${r.imagen}`
-                    : '/img/sin-imagen.png'
+                r.imagen_url || (r.imagen ? `/uploads/productos/${r.imagen}` : '/img/sin-imagen.png')
             );
 
             /* =====================
@@ -505,7 +498,7 @@ Productos
                 .toggleClass('is-muted', !p.maneja_vencimiento);
 
             $('#modalImagen')
-                .attr('src', p.imagen ? `/uploads/productos/${p.imagen}` : '/img/sin-imagen.png')
+                .attr('src', p.imagen_url || (p.imagen ? `/uploads/productos/${p.imagen}` : '/img/sin-imagen.png'))
                 .attr('alt', p.nombre);
 
             const labels = {

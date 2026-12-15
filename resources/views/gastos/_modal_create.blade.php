@@ -1,4 +1,3 @@
-<link rel="stylesheet" href="{{ asset('css/gasto-modal.css') }}?v={{ filemtime(public_path('css/gasto-modal.css')) }}">
 
 <div class="modal fade" id="modalNuevoGasto" tabindex="-1" aria-labelledby="modalNuevoGastoTitulo" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
@@ -6,7 +5,7 @@
             <div class="modal-header">
                 <div>
                     <span class="gasto-modal-eyebrow">OPERACIONES · CAJA</span>
-                    <h5 class="modal-title" id="modalNuevoGastoTitulo"><i class="fas fa-receipt me-2"></i>Nuevo gasto</h5>
+                    <h5 class="modal-title" id="modalNuevoGastoTitulo"><i data-lucide="receipt" width="15" height="15" stroke-width="1.85" class="me-2 dz-icon"></i>Nuevo gasto</h5>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
@@ -39,11 +38,11 @@
                             <input id="gastoFecha" name="fecha" type="datetime-local" class="form-control" value="{{ now()->format('Y-m-d\TH:i') }}" required>
                         </div>
                     </div>
-                    <p class="gasto-modal-note mb-0"><i class="fas fa-user-circle me-1"></i> Registrado por {{ auth()->user()->nombre }}</p>
+                    <p class="gasto-modal-note mb-0"><i data-lucide="circle-user" width="15" height="15" stroke-width="1.85" class="me-1 dz-icon"></i> Registrado por {{ auth()->user()->nombre }}</p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn-soft btn-soft-info" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn-soft btn-soft-success gasto-submit"><i class="fas fa-check me-1"></i> Registrar gasto</button>
+                    <button type="submit" class="btn-soft btn-soft-success gasto-submit"><i data-lucide="check" width="15" height="15" stroke-width="1.85" class="me-1 dz-icon"></i> Registrar gasto</button>
                 </div>
             </form>
         </div>

@@ -304,7 +304,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // ============================
     async function agregarProductoAVentaActiva(producto) {
 
-    const v = ventaActiva();
+    const ventaObjetivoId = ventaActiva()?.id;
 
     // ✅ pedir lotes FIFO (con precios por presentación)
     const res = await fetch(`/ventas/stock-fifo/${producto.id}`);
@@ -368,10 +368,18 @@ document.addEventListener("DOMContentLoaded", () => {
         return false;
     }
 
-    v.productos.push(item);
+    // Re-resolver la venta viva tras la espera asíncrona para evitar sobrescrituras o referencias obsoletas.
+    const vActual = (ventaObjetivoId && POS.ventas?.[ventaObjetivoId]) || ventaActiva();
+    if (!Array.isArray(vActual.productos)) vActual.productos = [];
+    if (vActual.productos.some(it => Number(it.id) === Number(item.id))) {
+        return false;
+    }
 
+    vActual.productos.push(item);
+
+    window.marcarVentaModificada?.(vActual.id);
     posSaveDebounced(snapshotPOS, 10);
-    actualizarContadorVentasEspera();
+    actualizarContadorVentasEspera?.();
     renderCarritoTreinta();
     return true;
 }
@@ -404,33 +412,46 @@ document.addEventListener("DOMContentLoaded", () => {
  * usando descomponerFIFO (FEFO con presentaciones completas cuando es posible).
  */
 async function recalcularYReemplazarGrupo(items, indexBase, totalDeseado, nuevoTipo) {
-  const grupo = recolectarGrupoFIFO(items, indexBase);
-  if (!grupo) return;
+  const ventaObjetivoId = ventaActiva()?.id;
+  const grupoInicial = recolectarGrupoFIFO(items, indexBase);
+  if (!grupoInicial) return;
 
   const baseItem = items[indexBase];
   const baseProducto = buildBaseProductoFromItem(baseItem);
 
   const nuevosItems = await descomponerFIFO(baseProducto, totalDeseado, nuevoTipo);
-  const conservarDescuento = nuevoTipo === baseItem.tipo_venta;
-  if (conservarDescuento && baseItem.descuento_tipo === 'monto' && Number(baseItem.descuento_valor || 0) > 0) {
+  const vLive = (ventaObjetivoId && POS.ventas?.[ventaObjetivoId]) || ventaActiva();
+  const liveItems = vLive?.productos || items;
+  const indiceActual = liveItems.findIndex(
+    it => getProdId(it) === grupoInicial.pid && it.tipo_venta === grupoInicial.tipo
+  );
+  if (indiceActual === -1) return;
+  const grupo = recolectarGrupoFIFO(liveItems, indiceActual);
+  if (!grupo) return;
+
+  const baseActual = liveItems[indiceActual] || baseItem;
+  const conservarDescuento = nuevoTipo === baseActual.tipo_venta;
+  if (conservarDescuento && baseActual.descuento_tipo === 'monto' && Number(baseActual.descuento_valor || 0) > 0) {
     const nuevoPrecio = calcularPrecioFinal(Number(nuevosItems[0]?.precio_unitario || 0));
-    if (Number(baseItem.descuento_valor) >= nuevoPrecio * totalDeseado) {
+    if (Number(baseActual.descuento_valor) >= nuevoPrecio * totalDeseado) {
       throw new Error('El descuento supera el total de la nueva cantidad. Edita o quita el descuento primero.');
     }
   }
   nuevosItems.forEach(item => {
-    item.descuento_tipo = conservarDescuento ? (baseItem.descuento_tipo || null) : null;
-    item.descuento_valor = conservarDescuento ? Number(baseItem.descuento_valor || 0) : 0;
-    item.descuento_motivo = conservarDescuento ? (baseItem.descuento_motivo || "") : "";
+    item.descuento_tipo = conservarDescuento ? (baseActual.descuento_tipo || null) : null;
+    item.descuento_valor = conservarDescuento ? Number(baseActual.descuento_valor || 0) : 0;
+    item.descuento_motivo = conservarDescuento ? (baseActual.descuento_motivo || "") : "";
   });
 
-  // borrar filas antiguas del grupo
-  grupo.idxs.sort((a, b) => b - a).forEach(idx => items.splice(idx, 1));
+  // borrar filas antiguas del grupo sobre el arreglo vivo
+  grupo.idxs.sort((a, b) => b - a).forEach(idx => liveItems.splice(idx, 1));
 
   // insertar el grupo recalculado
   const insertAt = Math.min(...grupo.idxs);
-  items.splice(insertAt, 0, ...nuevosItems);
+  liveItems.splice(insertAt, 0, ...nuevosItems);
+  window.marcarVentaModificada?.(vLive?.id);
   posSaveDebounced(snapshotPOS, 10);
+  actualizarContadorVentasEspera?.();
 }
 
     // ============================
@@ -463,53 +484,54 @@ async function recalcularYReemplazarGrupo(items, indexBase, totalDeseado, nuevoT
                 <div class="empty-cart-premium text-center py-5">
                     
                     <!-- ILUSTRACIÓN SVG -->
-                    <div class="empty-illustration mb-3">
-                        <svg viewBox="0 0 140 100" class="empty-svg">
-                            <!-- Fondo círculo -->
+                    <div class="empty-illustration mb-3 d-inline-flex align-items-center justify-content-center">
+                        <svg viewBox="0 0 120 96" width="112" height="90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <defs>
-                                <linearGradient id="gradCart" x1="0%" y1="0%" x2="100%" y2="100%">
-                                    <stop offset="0%" stop-color="#4A90E2"/>
-                                    <stop offset="100%" stop-color="#6C5CE7"/>
+                                <linearGradient id="dzCartHalo" x1="20" y1="12" x2="100" y2="84" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="var(--ds-primary, #2563eb)" stop-opacity="0.18"/>
+                                    <stop offset="100%" stop-color="var(--ds-primary, #2563eb)" stop-opacity="0.04"/>
                                 </linearGradient>
                             </defs>
-                            <circle cx="70" cy="40" r="36" fill="url(#gradCart)" opacity="0.15"/>
+                            <!-- Halo suave de fondo -->
+                            <circle cx="60" cy="48" r="40" fill="url(#dzCartHalo)"/>
+                            <circle cx="60" cy="48" r="39.25" stroke="var(--ds-primary, #2563eb)" stroke-opacity="0.16" stroke-width="1.5" stroke-dasharray="4 4"/>
 
-                            <!-- Carrito -->
-                            <rect x="30" y="32" width="60" height="26" rx="6" ry="6" fill="#ffffff" stroke="#4A90E2" stroke-width="2"/>
-                            <path d="M32 32 L26 20" stroke="#4A90E2" stroke-width="2" stroke-linecap="round"/>
-                            <path d="M88 32 L96 20" stroke="#4A90E2" stroke-width="2" stroke-linecap="round"/>
+                            <!-- Carrito moderno geométrico -->
+                            <path d="M27 30H34.5L41.8 60.5C42.3 62.6 44.2 64 46.3 64H78.4C80.6 64 82.5 62.5 83 60.3L87.5 39H36.8"
+                                  stroke="var(--ds-primary, #2563eb)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M40 46H85.5M41.5 54H83.5"
+                                  stroke="var(--ds-primary, #2563eb)" stroke-opacity="0.32" stroke-width="1.8" stroke-linecap="round"/>
+                            <circle cx="48" cy="73" r="4.2" fill="var(--ds-surface, #ffffff)" stroke="var(--ds-primary, #2563eb)" stroke-width="2.4"/>
+                            <circle cx="77" cy="73" r="4.2" fill="var(--ds-surface, #ffffff)" stroke="var(--ds-primary, #2563eb)" stroke-width="2.4"/>
 
-                            <!-- Cajas dentro -->
-                            <rect x="38" y="26" width="12" height="10" rx="2" fill="#4A90E2" opacity="0.9"/>
-                            <rect x="54" y="24" width="12" height="12" rx="2" fill="#6C5CE7" opacity="0.9"/>
-                            <rect x="70" y="27" width="12" height="9"  rx="2" fill="#00B894" opacity="0.9"/>
-
-                            <!-- Ruedas -->
-                            <circle cx="44" cy="62" r="5" fill="#ffffff" stroke="#4A90E2" stroke-width="2"/>
-                            <circle cx="76" cy="62" r="5" fill="#ffffff" stroke="#4A90E2" stroke-width="2"/>
-
-                            <!-- Brillito -->
-                            <path d="M96 25 Q104 20 108 26" stroke="#4A90E2" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+                            <!-- Badge sutil de agregar -->
+                            <circle cx="86" cy="27" r="10" fill="var(--ds-primary, #2563eb)"/>
+                            <path d="M86 22.8V31.2M81.8 27H90.2" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
                         </svg>
                     </div>
 
-                    <h5 class="fw-bold text-dark mb-1">Tu carrito está vacío</h5>
+                    <h5 class="fw-bold mb-1">Tu carrito está vacío</h5>
                     <p class="text-muted small mb-2">
                         Agrega productos desde <strong>${textoCategoria}</strong> para iniciar tu venta.
                     </p>
 
-                    <button type="button" class="btn btn-primary btn-sm shadow-sm btn-empezar-compra">
-                        <i class="fas fa-search"></i> Empezar a buscar productos
+                    <button type="button" class="ds-btn ds-btn-primary ds-btn-sm btn-empezar-compra">
+                        <i data-lucide="search" width="14" height="14" class="dz-icon"></i> Empezar a buscar productos
                     </button>
                 </div>
             `;
 
-            // Opcional: cuando hacen clic en el botón, enfocar el buscador
+            // Cuando está vacío en móvil, cerrar panel y enfocar el buscador del catálogo
             const btnBuscar = carritoLista.querySelector(".btn-empezar-compra");
-            if (btnBuscar && buscarInput) {
+            if (btnBuscar) {
                 btnBuscar.addEventListener("click", () => {
-                    buscarInput.focus();
-                    buscarInput.scrollIntoView({ behavior: "smooth", block: "center" });
+                    window.cerrarCarritoMovil?.();
+                    if (buscarInput) {
+                        window.setTimeout(() => {
+                            buscarInput.focus({ preventScroll: true });
+                            buscarInput.scrollIntoView({ behavior: "smooth", block: "center" });
+                        }, 180);
+                    }
                 });
             }
 
@@ -551,25 +573,20 @@ async function recalcularYReemplazarGrupo(items, indexBase, totalDeseado, nuevoT
 
             const card = `
                 <div class="carrito-item border-bottom pb-3 mb-3" data-index="${index}">
-                    <div class="d-flex justify-content-between align-items-start carrito-item-cabecera">
-                        <div class="d-flex align-items-start gap-2 carrito-producto-resumen">
+                    <div class="carrito-item-cabecera">
+                        <div class="carrito-producto-resumen">
                             <img src="${imgSrc}" alt="${p.nombre}" class="carrito-thumb">
                             <div class="carrito-producto-info">
-                                <div class="carrito-producto-encabezado">
-                                    <span class="fw-semibold small carrito-producto-nombre">${p.nombre}</span>
-                                    <span class="badge ${stockClase} ms-2">
-                                        Quedará: ${stockMostrar}
-                                    </span>
-
-                                </div>
+                                <span class="fw-semibold small carrito-producto-nombre">${p.nombre}</span>
                             </div>
                         </div>
-                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                            <button type="button" class="btn btn-sm ${descuentoUnitario > 0 ? 'btn-success' : 'btn-outline-primary'} btn-descuento carrito-descuento-icono" data-index="${index}" title="${descuentoUnitario > 0 ? 'Editar descuento' : 'Aplicar descuento'}" aria-label="${descuentoUnitario > 0 ? 'Editar descuento' : 'Aplicar descuento'}">
-                                <i class="fas fa-tag" aria-hidden="true"></i>
+                        <div class="carrito-item-acciones">
+                            <span class="badge ${stockClase} carrito-stock-badge">Quedará: ${stockMostrar}</span>
+                            <button type="button" class="ds-btn ds-btn-sm ds-btn-icon ${descuentoUnitario > 0 ? 'ds-btn-success' : 'ds-btn-info'} btn-descuento carrito-descuento-icono" data-index="${index}" title="${descuentoUnitario > 0 ? 'Editar descuento' : 'Aplicar descuento'}" aria-label="${descuentoUnitario > 0 ? 'Editar descuento' : 'Aplicar descuento'}">
+                                <i data-lucide="tag" width="14" height="14" class="dz-icon" aria-hidden="true"></i>
                             </button>
-                            <button class="btn btn-outline-danger btn-sm rounded-circle eliminar-item" data-index="${index}" title="Quitar producto" aria-label="Quitar producto">
-                                <i class="fas fa-trash" aria-hidden="true"></i>
+                            <button type="button" class="ds-btn ds-btn-sm ds-btn-icon ds-btn-danger eliminar-item" data-index="${index}" title="Quitar producto" aria-label="Quitar producto">
+                                <i data-lucide="trash-2" width="14" height="14" class="dz-icon" aria-hidden="true"></i>
                             </button>
                         </div>
                     </div>
@@ -603,10 +620,10 @@ async function recalcularYReemplazarGrupo(items, indexBase, totalDeseado, nuevoT
                         </div>
 
                         <div class="carrito-cantidad-control">
-                            <button class="btn btn-light btn-sm btn-restar" data-index="${index}">−</button>
+                            <button type="button" class="carrito-qty-btn btn-restar" data-index="${index}" aria-label="Disminuir cantidad">−</button>
                             <input type="number" min="1" class="form-control form-control-sm text-center cambiar-cantidad"
-                                data-index="${index}" value="${p.cantidad}">
-                            <button class="btn btn-light btn-sm btn-sumar" data-index="${index}">+</button>
+                                data-index="${index}" value="${p.cantidad}" aria-label="Cantidad">
+                            <button type="button" class="carrito-qty-btn btn-sumar" data-index="${index}" aria-label="Aumentar cantidad">+</button>
                         </div>
 
                         <div class="text-end carrito-precio-control">
@@ -784,40 +801,79 @@ carritoLista.addEventListener("blur", async (e) => {
                 const cantidad = Math.max(1, parseInt(it.cantidad) || 1);
                 const totalOriginal = precioOriginal * cantidad;
                 const resultado = await Swal.fire({
-                    title: `Descuento · ${it.nombre}`,
-                    width: 430,
+                    title: "Aplicar descuento",
+                    width: "min(440px, 94vw)",
+                    buttonsStyling: false,
+                    customClass: {
+                        popup: "ds-discount-swal",
+                        title: "ds-discount-swal-title",
+                        htmlContainer: "ds-discount-swal-body",
+                        actions: "ds-discount-swal-actions",
+                        confirmButton: "ds-btn ds-btn-primary",
+                        denyButton: "ds-btn ds-btn-danger",
+                        cancelButton: "ds-btn ds-btn-outline"
+                    },
                     html: `
-                        <div class="text-start">
-                            <div class="border rounded py-2 px-3 mb-3">
-                                <div>Precio por ${it.tipo_venta}: <strong>S/ ${formatPrecioDinamico(precioOriginal)}</strong></div>
-                                <div>${cantidad} × S/ ${formatPrecioDinamico(precioOriginal)} = <strong>S/ ${formatPrecioDinamico(totalOriginal)}</strong></div>
+                        <div class="ds-discount-shell text-start">
+                            <div class="ds-discount-product-card">
+                                <div class="ds-discount-product-name">${String(it.nombre || "").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+                                <div class="ds-discount-product-meta">
+                                    <span>Unitario (${it.tipo_venta}): <strong>S/ ${formatPrecioDinamico(precioOriginal)}</strong></span>
+                                    <span>${cantidad} × S/ ${formatPrecioDinamico(precioOriginal)} = <strong>S/ ${formatPrecioDinamico(totalOriginal)}</strong></span>
+                                </div>
                             </div>
-                            <label class="form-label small fw-bold">Tipo de descuento</label>
-                            <select id="swal-descuento-tipo" class="form-select mb-3">
-                                <option value="monto" ${it.descuento_tipo !== 'porcentaje' ? 'selected' : ''}>Monto total de esta línea</option>
-                                <option value="porcentaje" ${it.descuento_tipo === 'porcentaje' ? 'selected' : ''}>Porcentaje</option>
-                            </select>
-                            <label class="form-label small fw-bold">Valor</label>
-                            <input id="swal-descuento-valor" class="form-control mb-3" type="number" min="0" step="0.01" value="${Number(it.descuento_valor || 0)}" placeholder="0.00">
-                            <label class="form-label small fw-bold">Motivo</label>
-                            <input id="swal-descuento-motivo" class="form-control" maxlength="255" value="${String(it.descuento_motivo || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" placeholder="Ej.: cliente frecuente">
-                            <div id="swal-descuento-preview" class="small text-primary fw-bold mt-3"></div>
+                            <div class="ds-discount-fields-grid">
+                                <div>
+                                    <label class="form-label small fw-bold mb-1" for="swal-descuento-tipo">Tipo de descuento</label>
+                                    <select id="swal-descuento-tipo" class="form-select ds-select">
+                                        <option value="monto" ${it.descuento_tipo !== 'porcentaje' ? 'selected' : ''}>Monto total (S/)</option>
+                                        <option value="porcentaje" ${it.descuento_tipo === 'porcentaje' ? 'selected' : ''}>Porcentaje (%)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label small fw-bold mb-1" for="swal-descuento-valor">Valor</label>
+                                    <input id="swal-descuento-valor" class="form-control ds-input ds-num" type="number" min="0" step="0.01" value="${Number(it.descuento_valor || 0) || ''}" placeholder="0.00">
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <label class="form-label small fw-bold mb-1" for="swal-descuento-motivo">Motivo</label>
+                                <input id="swal-descuento-motivo" class="form-control ds-input" maxlength="255" value="${String(it.descuento_motivo || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" placeholder="Ej.: cliente frecuente">
+                            </div>
+                            <div class="ds-discount-total-card mt-3">
+                                <span class="ds-discount-total-label">Total final</span>
+                                <strong id="swal-descuento-preview" class="ds-discount-total-value ds-num">S/ ${formatPrecioDinamico(totalOriginal)}</strong>
+                            </div>
                         </div>`,
                     showCancelButton: true,
                     showDenyButton: Number(it.descuento_valor || 0) > 0,
                     confirmButtonText: "Aplicar",
-                    denyButtonText: "Quitar descuento",
+                    denyButtonText: "Quitar",
                     cancelButtonText: "Cancelar",
                     didOpen: () => {
+                        const tipoEl = document.getElementById('swal-descuento-tipo');
+                        const valorEl = document.getElementById('swal-descuento-valor');
+                        const motivoEl = document.getElementById('swal-descuento-motivo');
                         const actualizar = () => {
-                            const tipo = document.getElementById('swal-descuento-tipo').value;
-                            const valor = Number(document.getElementById('swal-descuento-valor').value || 0);
+                            const tipo = tipoEl.value;
+                            const valor = Number(valorEl.value || 0);
                             const rebajaTotal = tipo === 'porcentaje' ? totalOriginal * valor / 100 : valor;
-                            document.getElementById('swal-descuento-preview').textContent = `Total final: S/ ${formatPrecioDinamico(Math.max(0, totalOriginal - rebajaTotal))}`;
+                            document.getElementById('swal-descuento-preview').textContent = `S/ ${formatPrecioDinamico(Math.max(0, totalOriginal - rebajaTotal))}`;
                         };
-                        document.getElementById('swal-descuento-tipo').addEventListener('change', actualizar);
-                        document.getElementById('swal-descuento-valor').addEventListener('input', actualizar);
+                        tipoEl.addEventListener('change', actualizar);
+                        valorEl.addEventListener('input', actualizar);
+                        [valorEl, motivoEl].forEach(inputEl => {
+                            inputEl.addEventListener('keydown', ev => {
+                                if (ev.key === 'Enter') {
+                                    ev.preventDefault();
+                                    Swal.clickConfirm();
+                                }
+                            });
+                        });
                         actualizar();
+                        window.setTimeout(() => {
+                            valorEl.focus();
+                            valorEl.select?.();
+                        }, 40);
                     },
                     preConfirm: () => {
                         const tipo = document.getElementById('swal-descuento-tipo').value;
@@ -887,29 +943,43 @@ carritoLista.addEventListener("blur", async (e) => {
                         unidades_por_caja: it.unidades_por_caja
                     };
 
+                    const ventaObjetivoId = v.id;
                     const nuevosItems = await descomponerFIFO(
                         baseProducto,
                         totalDeseado,
                         grupo.tipo
                     );
-                    if (it.descuento_tipo === 'monto' && Number(it.descuento_valor || 0) >= calcularPrecioFinal(Number(nuevosItems[0]?.precio_unitario || 0)) * totalDeseado) {
+                    const vLive = (ventaObjetivoId && POS.ventas?.[ventaObjetivoId]) || ventaActiva();
+                    const liveItems = vLive.productos || [];
+                    const idxLive = liveItems.findIndex(
+                        item => getProdId(item) === grupo.pid && item.tipo_venta === grupo.tipo
+                    );
+                    if (idxLive === -1) return;
+                    const grupoLive = recolectarGrupoFIFO(liveItems, idxLive);
+                    if (!grupoLive) return;
+                    const itemLive = liveItems[idxLive] || it;
+
+                    if (itemLive.descuento_tipo === 'monto' && Number(itemLive.descuento_valor || 0) >= calcularPrecioFinal(Number(nuevosItems[0]?.precio_unitario || 0)) * totalDeseado) {
                         throw new Error('El descuento supera el total actualizado. Edita o quita el descuento primero.');
                     }
                     nuevosItems.forEach(item => {
-                        item.descuento_tipo = it.descuento_tipo || null;
-                        item.descuento_valor = Number(it.descuento_valor || 0);
-                        item.descuento_motivo = it.descuento_motivo || "";
+                        item.descuento_tipo = itemLive.descuento_tipo || null;
+                        item.descuento_valor = Number(itemLive.descuento_valor || 0);
+                        item.descuento_motivo = itemLive.descuento_motivo || "";
                     });
 
                     // borrar filas antiguas del grupo
-                    grupo.idxs.sort((a, b) => b - a).forEach(idx =>
-                        v.productos.splice(idx, 1)
+                    grupoLive.idxs.sort((a, b) => b - a).forEach(idx =>
+                        liveItems.splice(idx, 1)
                     );
 
                     // insertar el grupo recalculado
-                    const insertAt = Math.min(...grupo.idxs);
-                    v.productos.splice(insertAt, 0, ...nuevosItems);
+                    const insertAt = Math.min(...grupoLive.idxs);
+                    liveItems.splice(insertAt, 0, ...nuevosItems);
 
+                    window.marcarVentaModificada?.(vLive.id);
+                    posSaveDebounced(snapshotPOS, 10);
+                    actualizarContadorVentasEspera?.();
                     renderCarritoTreinta();
                     return;
 

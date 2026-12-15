@@ -1,0 +1,234 @@
+/* ==========================================================================
+   DIZANY SaaS — Modern AlertDialog & Sonner-Style Toast Theme (SweetAlert2)
+   Unified across POS, Superadmin, Commercial Portal & Auth
+   ========================================================================== */
+
+.swal2-container {
+    z-index: calc(var(--ds-z-toast, 1080) + 40) !important;
+}
+
+.swal2-container.swal2-backdrop-show {
+    background: rgba(2, 6, 23, 0.56) !important;
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+
+.swal2-container.swal2-top-end,
+.swal2-container.swal2-top-right,
+.swal2-container.swal2-bottom-end {
+    padding: 16px !important;
+    pointer-events: none;
+    align-items: start !important;
+    justify-items: end !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* ---------------- Compact Modern AlertDialog ---------------- */
+.swal2-popup:not(.swal2-toast):not(.ds-keyboard-help-swal) {
+    width: min(92vw, 390px) !important;
+    padding: 24px 22px 20px !important;
+    border-radius: 18px !important;
+    background: var(--ds-surface-elevated, var(--cm-surface, #ffffff)) !important;
+    color: var(--ds-text, var(--cm-text, #1e293b)) !important;
+    border: 1px solid var(--ds-border-strong, var(--cm-border-strong, #cbd5e1)) !important;
+    box-shadow: 0 22px 54px rgba(2, 6, 23, 0.28) !important;
+    font-family: var(--ds-font-sans, var(--cm-font-sans, system-ui, sans-serif)) !important;
+}
+
+.swal2-popup.ds-keyboard-help-swal {
+    background: var(--ds-surface-elevated, #ffffff) !important;
+    color: var(--ds-text, #1e293b) !important;
+    border: 1px solid var(--ds-border-strong, #cbd5e1) !important;
+    border-radius: 18px !important;
+    font-family: var(--ds-font-sans, system-ui, sans-serif) !important;
+}
+
+.swal2-popup:not(.swal2-toast) .swal2-icon {
+    font-size: 11px !important;
+    margin: 0 auto 14px !important;
+}
+
+.swal2-popup:not(.swal2-toast) .swal2-icon.swal2-success {
+    background: rgba(16, 185, 129, 0.10);
+}
+
+.swal2-popup:not(.swal2-toast) .swal2-icon.swal2-error {
+    background: rgba(239, 68, 68, 0.10);
+}
+
+.swal2-popup:not(.swal2-toast) .swal2-icon.swal2-warning {
+    background: rgba(245, 158, 11, 0.10);
+}
+
+.swal2-popup:not(.swal2-toast) .swal2-icon.swal2-info,
+.swal2-popup:not(.swal2-toast) .swal2-icon.swal2-question {
+    background: rgba(59, 130, 246, 0.10);
+}
+
+.swal2-popup:not(.swal2-toast) .swal2-title {
+    color: var(--ds-heading, var(--cm-heading, #0f172a)) !important;
+    font-size: 1.08rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.015em !important;
+    line-height: 1.3 !important;
+    padding: 0 !important;
+    margin: 0 0 6px !important;
+}
+
+.swal2-popup:not(.swal2-toast) .swal2-html-container {
+    color: var(--ds-text-muted, var(--cm-text-soft, #475569)) !important;
+    font-size: 0.87rem !important;
+    line-height: 1.5 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+.swal2-popup:not(.swal2-toast) .swal2-input,
+.swal2-popup:not(.swal2-toast) .swal2-textarea,
+.swal2-popup:not(.swal2-toast) .swal2-select {
+    margin: 14px 0 0 !important;
+    border-radius: 10px !important;
+    border: 1px solid var(--ds-border-strong, #cbd5e1) !important;
+    background: var(--ds-input-bg, var(--ds-surface-subtle, #f8fafc)) !important;
+    color: var(--ds-heading, #0f172a) !important;
+    font-size: 0.88rem !important;
+    box-shadow: none !important;
+}
+
+.swal2-popup:not(.swal2-toast) .swal2-actions {
+    margin: 18px 0 0 !important;
+    gap: 8px !important;
+    width: 100%;
+}
+
+.swal2-popup .swal2-styled {
+    border-radius: 10px !important;
+    padding: 9px 17px !important;
+    font-size: 0.84rem !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease !important;
+}
+
+.swal2-popup .swal2-styled:hover {
+    filter: brightness(1.06);
+}
+
+.swal2-popup .swal2-styled:active {
+    transform: scale(0.98);
+}
+
+.swal2-popup .swal2-styled.swal2-confirm {
+    background-color: var(--ds-primary, var(--cm-accent, #2563eb));
+    color: #ffffff;
+}
+
+.swal2-popup .swal2-styled.swal2-cancel {
+    background-color: var(--ds-surface-2, var(--cm-surface-subtle, #f1f5f9));
+    color: var(--ds-heading, var(--cm-heading, #0f172a));
+    border: 1px solid var(--ds-border-strong, var(--cm-border-strong, #cbd5e1)) !important;
+}
+
+.swal2-popup .swal2-close {
+    color: var(--ds-text-muted, #64748b) !important;
+    font-size: 1.4rem !important;
+    box-shadow: none !important;
+}
+
+/* ---------------- Sonner-Style Floating Toasts ---------------- */
+.swal2-popup.swal2-toast {
+    pointer-events: auto;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    align-self: start !important;
+    min-width: 280px !important;
+    max-width: min(92vw, 380px) !important;
+    padding: 12px 14px !important;
+    border-radius: 14px !important;
+    background: color-mix(in srgb, var(--ds-surface-elevated, #ffffff) 94%, transparent) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    color: var(--ds-text, #1e293b) !important;
+    border: 1px solid var(--ds-border-strong, #cbd5e1) !important;
+    box-shadow: 0 14px 36px rgba(2, 6, 23, 0.24) !important;
+    font-family: var(--ds-font-sans, system-ui, sans-serif) !important;
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
+    grid-template-rows: auto auto !important;
+    align-items: center !important;
+    column-gap: 10px !important;
+    row-gap: 2px !important;
+}
+
+.swal2-popup.swal2-toast .swal2-icon {
+    grid-column: 1 !important;
+    grid-row: 1 / span 2 !important;
+    margin: 0 2px 0 0 !important;
+    align-self: center !important;
+}
+
+.swal2-popup.swal2-toast .swal2-title {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    color: var(--ds-heading, #0f172a) !important;
+    font-size: 0.85rem !important;
+    font-weight: 700 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1.25 !important;
+    text-align: left !important;
+}
+
+.swal2-popup.swal2-toast .swal2-html-container {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    color: var(--ds-text-muted, #475569) !important;
+    font-size: 0.79rem !important;
+    line-height: 1.35 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+}
+
+.swal2-popup.swal2-toast .swal2-close {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    align-self: start !important;
+    width: 22px !important;
+    height: 22px !important;
+    font-size: 1.15rem !important;
+    margin: 0 !important;
+}
+
+.swal2-popup.swal2-toast .swal2-timer-progress-bar-container {
+    grid-column: 1 / -1 !important;
+    height: 2.5px !important;
+}
+
+.swal2-popup.swal2-toast .swal2-timer-progress-bar {
+    height: 2.5px !important;
+    background: var(--ds-primary, var(--cm-accent, #2563eb)) !important;
+    border-radius: 999px;
+}
+
+@media (max-width: 575.98px) {
+    .swal2-popup:not(.swal2-toast):not(.ds-keyboard-help-swal) {
+        padding: 20px 18px 18px !important;
+        border-radius: 16px !important;
+    }
+
+    .swal2-popup:not(.swal2-toast) .swal2-actions {
+        flex-direction: row;
+    }
+
+    .swal2-container.swal2-top-end,
+    .swal2-container.swal2-top-right {
+        padding: 12px !important;
+    }
+}

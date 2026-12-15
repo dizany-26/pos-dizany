@@ -98,7 +98,22 @@ class Producto extends Model
     }
 
     public function lotes()
-{
-    return $this->hasMany(Lote::class);
-}
+    {
+        return $this->hasMany(Lote::class);
+    }
+
+    public function imagenUrl(?string $archivo = null): ?string
+    {
+        $nombre = $archivo ?: $this->imagen;
+
+        if (! filled($nombre)) {
+            return null;
+        }
+
+        if (str_starts_with($nombre, 'http://') || str_starts_with($nombre, 'https://') || str_starts_with($nombre, '/')) {
+            return $nombre;
+        }
+
+        return asset('uploads/productos/' . ltrim((string) $nombre, '/'));
+    }
 }

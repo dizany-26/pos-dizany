@@ -1,208 +1,112 @@
 @extends('layouts.app')
 
-{{-- BOTÓN ATRÁS (opcional) --}}
 @section('header-back')
-<button class="btn-header-back" onclick="history.back()">
-    <i class="fas fa-chevron-left"></i>
+<button type="button" class="btn-header-back" onclick="history.back()" aria-label="Volver">
+    <x-ui.icon name="arrow-left" size="16" />
 </button>
 @endsection
 
-{{-- TÍTULO --}}
 @section('header-title')
 Dashboard
 @endsection
 
-{{-- BOTONES DERECHA --}}
 @section('header-buttons')
-{{-- vacio --}}
+<x-ui.button :href="route('ventas.index')" variant="primary" size="sm">
+    <x-ui.icon name="shopping-cart" size="15" />
+    <span>Ir a Caja POS</span>
+</x-ui.button>
 @endsection
 
 @section('content')
-<div class="container-fluid">
+<div class="d-flex flex-column gap-3">
+    <section class="ds-kpi-grid ds-anim-reveal" aria-label="Indicadores operativos del día">
+        <x-ui.kpi label="Balance operativo" meta="Flujo acumulado registrado" icon="wallet" tone="primary">
+            <x-slot:customValue>
+                <span class="counter" data-value="{{ $balance }}">S/ {{ number_format($balance, 2) }}</span>
+            </x-slot:customValue>
+        </x-ui.kpi>
 
-    {{-- ================= KPIs ================= --}}
-    <div class="row mb-4">
+        <x-ui.kpi label="Ingresos hoy" meta="Ventas y cobros del día" icon="trending-up" tone="success">
+            <x-slot:customValue>
+                <span class="counter text-success" data-value="{{ $ingresosHoy }}">S/ {{ number_format($ingresosHoy, 2) }}</span>
+            </x-slot:customValue>
+        </x-ui.kpi>
 
-        <div class="col-md-3">
-            <div class="kpi-card kpi-primary">
-                <div class="kpi-icon">
-                    <i class="fas fa-wallet"></i>
+        <x-ui.kpi label="Gastos hoy" meta="Egresos registrados hoy" icon="trending-down" tone="danger">
+            <x-slot:customValue>
+                <span class="counter text-danger" data-value="{{ $egresosHoy }}">S/ {{ number_format($egresosHoy, 2) }}</span>
+            </x-slot:customValue>
+        </x-ui.kpi>
+
+        <x-ui.kpi label="Pendientes" icon="clock" tone="warning">
+            <x-slot:customValue>
+                <div class="d-flex flex-column gap-1" style="font-size: 0.96rem;">
+                    <span>Cobrar: <strong class="ds-num">S/ {{ number_format($porCobrar, 2) }}</strong></span>
+                    <span class="text-muted fw-semibold">Pagar: <strong class="ds-num">S/ {{ number_format($porPagar, 2) }}</strong></span>
                 </div>
-                <div class="kpi-content">
-                    <small class="kpi-label">Balance operativo</small>
-                    <div class="kpi-value counter" data-value="{{ $balance }}">
-                        S/ 0.00
-                    </div>
-                </div>
+            </x-slot:customValue>
+        </x-ui.kpi>
+    </section>
+
+    <section class="ds-dashboard-split">
+        <x-ui.card title="Flujo de caja (7 días)" subtitle="Comparativa diaria entre ingresos y egresos.">
+            <div class="ds-chart-wrap">
+                <canvas id="flujoCajaChart"></canvas>
             </div>
-        </div>
+        </x-ui.card>
 
-        <div class="col-md-3">
-            <div class="kpi-card kpi-success">
-                <div class="kpi-icon">
-                    <i class="fas fa-arrow-up"></i>
-                </div>
-                <div class="kpi-content">
-                    <small class="kpi-label">Ingresos hoy</small>
-                    <div class="kpi-value success counter" data-value="{{ $ingresosHoy }}">
-                        S/ 0.00
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="kpi-card kpi-danger">
-                <div class="kpi-icon">
-                    <i class="fas fa-arrow-down"></i>
-                </div>
-                <div class="kpi-content">
-                    <small class="kpi-label">Gastos hoy</small>
-                    <div class="kpi-value danger counter" data-value="{{ $egresosHoy }}">
-                        S/ 0.00
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="kpi-card kpi-warning">
-                <div class="kpi-icon">
-                    <i class="fas fa-clock"></i>
-                </div>
-                <div class="kpi-content">
-                    <small class="kpi-label">Pendientes</small>
-                    <div class="kpi-sub warning">
-                        Cobrar: S/ {{ number_format($porCobrar,2) }} <br>
-                        Pagar: S/ {{ number_format($porPagar,2) }}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-         {{-- ================= CONTENIDO ================= --}}
-    <div class="row">
-
-        {{-- ================= FLUJO ================= --}}
-        <div class="col-md-8">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h6 class="section-title">Flujo de caja (7 días)</h6>
-                    <div style="height:280px; position:relative;">
-                        <div class="chart-wrapper">
-                            <canvas id="flujoCajaChart"></canvas>
-                        </div>
-                    </div> 
-                </div>
-            </div>
-        </div>
-
-        {{-- ================= ÚLTIMOS MOVIMIENTOS ================= --}}
-        <div class="col-md-4">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h6 class="fw-bold mb-3">Últimos movimientos</h6>
-
-                    @forelse($ultimosMovimientos as $m)
-                        <div class="ult-mov-item">
-
-                            <div class="d-flex justify-content-between align-items-center">
-
-                                {{-- LADO IZQUIERDO --}}
-                                <div class="d-flex align-items-center gap-3">
-
-                                    <div class="mov-icon {{ $m->tipo === 'ingreso' ? 'mov-in' : 'mov-out' }}">
-                                        <i class="fas {{ $m->tipo === 'ingreso' ? 'fa-arrow-down' : 'fa-arrow-up' }}"></i>
+        <x-ui.card title="Últimos movimientos" subtitle="Operaciones recientes registradas en caja.">
+            @if($ultimosMovimientos->isEmpty())
+                <x-ui.empty
+                    icon="coins"
+                    title="No hay movimientos recientes"
+                    description="Las ventas, cobros y gastos aparecerán aquí conforme operes."
+                />
+            @else
+                <div class="ds-movement-list">
+                    @foreach($ultimosMovimientos as $m)
+                        <div class="ds-movement-item">
+                            <div class="ds-movement-item-left">
+                                <span class="ds-movement-dot {{ $m->tipo === 'ingreso' ? 'is-in' : 'is-out' }}">
+                                    <x-ui.icon :name="$m->tipo === 'ingreso' ? 'arrow-down-right' : 'arrow-up-right'" size="16" />
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="fw-semibold small text-truncate">{{ $m->concepto }}</div>
+                                    <div class="text-muted" style="font-size: 0.74rem;">
+                                        {{ \Carbon\Carbon::parse($m->fecha)->format('d/m/Y') }}
                                     </div>
-
-                                    <div>
-                                        <div class="fw-semibold mov-title">
-                                            {{ $m->concepto }}
-                                        </div>
-                                        <small class="text-muted">
-                                            {{ \Carbon\Carbon::parse($m->fecha)->format('d/m/Y') }}
-                                        </small>
-                                    </div>
-
                                 </div>
-
-                                {{-- LADO DERECHO --}}
-                                <div class="text-end">
-                                    <div class="fw-bold mov-amount {{ $m->tipo === 'ingreso' ? 'text-success' : 'text-danger' }}">
-                                        {{ $m->tipo === 'ingreso' ? '+' : '-' }}
-                                        S/ {{ number_format($m->monto,2) }}
-                                    </div>
-
-                                    <span class="badge {{ $m->estado === 'pagado' ? 'bg-success' : 'bg-warning text-dark' }}">
-                                        {{ ucfirst($m->estado) }}
-                                    </span>
-                                </div>
-
                             </div>
-
+                            <div class="text-end flex-shrink-0">
+                                <div class="fw-bold small ds-num {{ $m->tipo === 'ingreso' ? 'text-success' : 'text-danger' }}">
+                                    {{ $m->tipo === 'ingreso' ? '+' : '-' }} S/ {{ number_format($m->monto, 2) }}
+                                </div>
+                                <x-ui.badge :variant="$m->estado === 'pagado' ? 'success' : 'warning'" class="mt-1">
+                                    {{ ucfirst($m->estado) }}
+                                </x-ui.badge>
+                            </div>
                         </div>
-                    @empty
-                        <div class="text-center text-muted py-4">
-                            No hay movimientos recientes
-                        </div>
-                    @endforelse
-
+                    @endforeach
                 </div>
-            </div>
-        </div>
+            @endif
+        </x-ui.card>
+    </section>
 
-    </div>
-
-    <div class="row mt-4">
-        <div class="col-12">
-            <div class="card shadow-sm dashboard-status-card">
-                <div class="card-body d-flex align-items-center gap-3">
-
-                    <div class="status-icon
-                        @if($balance > 0) status-positive
-                        @elseif($balance < 0) status-negative
-                        @else status-neutral
-                        @endif
-                    ">
-                        <i class="fas
-                            @if($balance > 0) fa-chart-line
-                            @elseif($balance < 0) fa-exclamation-triangle
-                            @else fa-minus
-                            @endif
-                        "></i>
-                    </div>
-
-                    <div>
-                        <div class="fw-semibold mb-1">
-                            Estado del negocio
-                        </div>
-
-                        <div class="text-muted">
-                            @if($balance > 0)
-                                El flujo operativo acumulado es positivo. Buen ritmo de ventas.
-                            @elseif($balance < 0)
-                                El flujo operativo acumulado es negativo. Revisa las ventas y gastos pequeños.
-                            @else
-                                No hay movimientos suficientes para analizar el flujo.
-                            @endif
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-        </div>
-    </div>
-
+    @php
+        $statusVariant = $balance > 0 ? 'success' : ($balance < 0 ? 'danger' : 'info');
+        $statusIcon = $balance > 0 ? 'trending-up' : ($balance < 0 ? 'triangle-alert' : 'info');
+    @endphp
+    <x-ui.alert :variant="$statusVariant" title="Estado del negocio" :icon="$statusIcon">
+        @if($balance > 0)
+            El flujo operativo acumulado es positivo. Buen ritmo de ventas.
+        @elseif($balance < 0)
+            El flujo operativo acumulado es negativo. Revisa las ventas y gastos pequeños.
+        @else
+            No hay movimientos suficientes para analizar el flujo.
+        @endif
+    </x-ui.alert>
 </div>
-
-
 @endsection
-
-@push('styles')
-<link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v={{ filemtime(public_path('css/dashboard.css')) }}">
-@endpush
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>

@@ -8,6 +8,14 @@ let posServerSyncInFlight = false;
 let posServerSyncPending = false;
 let posServerLoadInFlight = false;
 const posKnownServerIds = new Set();
+const posLocalMutationAt = new Map();
+
+function marcarVentaModificada(id = POS?.ventaActivaId) {
+    if (!id) return;
+    posLocalMutationAt.set(String(id), Date.now());
+}
+
+window.marcarVentaModificada = marcarVentaModificada;
 
 function csrfTokenPOS() {
     return document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -66,6 +74,10 @@ function programarSincronizacionServidor(ms = 500) {
 async function cargarBorradoresDelServidor() {
     if (posServerLoadInFlight) return;
     posServerLoadInFlight = true;
+    const fetchStartedAt = Date.now();
+    const activeIdAntes = POS.ventaActivaId;
+    let huboCambiosEnEstado = false;
+
     try {
         const response = await fetch(POS_DRAFTS_URL, {
             headers: { 'Accept': 'application/json' }
@@ -76,7 +88,21 @@ async function cargarBorradoresDelServidor() {
         for (const borrador of data.borradores || []) {
             if (!borrador?.id) continue;
             if (borrador.eliminado) {
-                delete POS.ventas[borrador.id];
+                const ventaLocal = POS.ventas[borrador.id];
+                const editadaEnVuelo = (posLocalMutationAt.get(String(borrador.id)) || 0) >= fetchStartedAt;
+                if (ventaLocal && Array.isArray(ventaLocal.productos) && ventaLocal.productos.length > 0 && editadaEnVuelo) {
+                    const nuevoId = uidVenta();
+                    POS.ventas[nuevoId] = { ...ventaLocal, id: nuevoId };
+                    if (POS.ventaActivaId === borrador.id) {
+                        POS.ventaActivaId = nuevoId;
+                    }
+                    delete POS.ventas[borrador.id];
+                    marcarVentaModificada(nuevoId);
+                    huboCambiosEnEstado = true;
+                } else if (ventaLocal) {
+                    delete POS.ventas[borrador.id];
+                    huboCambiosEnEstado = true;
+                }
                 posKnownServerIds.delete(borrador.id);
                 continue;
             }
@@ -85,14 +111,29 @@ async function cargarBorradoresDelServidor() {
             // Se conserva el carrito local si ya estaba siendo editado en este equipo.
             if (!POS.ventas[borrador.id]) {
                 POS.ventas[borrador.id] = borrador.datos;
+                huboCambiosEnEstado = true;
             }
         }
 
+        const idAntesDeAsegurar = POS.ventaActivaId;
         asegurarVentaActiva();
-        posSave(POS);
+        if (idAntesDeAsegurar !== POS.ventaActivaId) {
+            huboCambiosEnEstado = true;
+        }
+
+        if (huboCambiosEnEstado || activeIdAntes !== POS.ventaActivaId) {
+            localStorage.setItem(POS_STORE_KEY, JSON.stringify(snapshotPOS()));
+            if (activeIdAntes !== POS.ventaActivaId) {
+                window.restaurarVentaActivaEnUI?.();
+            }
+            window.renderCarritoTreinta?.();
+            window.actualizarResumen?.();
+            window.actualizarBotonCarrito?.();
+            programarSincronizacionServidor(100);
+        }
+
         window.actualizarContadorVentasEspera?.();
         window.renderVentasEsperaPanel?.();
-        programarSincronizacionServidor(100);
     } catch (error) {
         console.warn('No se pudieron cargar las ventas en espera:', error);
     } finally {
@@ -126,6 +167,9 @@ function posLoad() {
 }
 
 function posSave(data) {
+    if (data?.ventaActivaId && Array.isArray(data?.ventas?.[data.ventaActivaId]?.productos) && data.ventas[data.ventaActivaId].productos.length > 0) {
+        marcarVentaModificada(data.ventaActivaId);
+    }
     localStorage.setItem(POS_STORE_KEY, JSON.stringify(data));
     programarSincronizacionServidor();
 }
@@ -136,6 +180,10 @@ function posClear() {
 
 let posTimer = null;
 function posSaveDebounced(getSnapshot, ms = 250) {
+    const snapActual = typeof getSnapshot === "function" ? getSnapshot() : null;
+    if (snapActual?.ventaActivaId && Array.isArray(snapActual?.ventas?.[snapActual.ventaActivaId]?.productos) && snapActual.ventas[snapActual.ventaActivaId].productos.length > 0) {
+        marcarVentaModificada(snapActual.ventaActivaId);
+    }
     clearTimeout(posTimer);
     posTimer = setTimeout(() => {
         try {
@@ -152,6 +200,25 @@ let POS = posLoad() || {
     ventaActivaId: null,
     ventas: {}
 };
+
+// Rotar al inicio cualquier venta vacía heredada de localStorage para que
+// nunca reutilice un UUID que pudo haber quedado eliminado en el servidor.
+(function sanitizarBorradoresVaciosAlCargar() {
+    if (!POS || typeof POS !== "object") {
+        POS = { version: 3, ventaActivaId: null, ventas: {} };
+    }
+    if (!POS.ventas || typeof POS.ventas !== "object") {
+        POS.ventas = {};
+    }
+    for (const [id, venta] of Object.entries(POS.ventas)) {
+        if (!venta || !Array.isArray(venta.productos) || venta.productos.length === 0) {
+            delete POS.ventas[id];
+            if (POS.ventaActivaId === id) {
+                POS.ventaActivaId = null;
+            }
+        }
+    }
+})();
 
 // ===============================
 // SNAPSHOT (ESTO FALTABA)
@@ -212,10 +279,21 @@ function crearVentaVacia(id) {
 function reiniciarVentaAbandonada(id = POS.ventaActivaId) {
     if (!id || !POS.ventas?.[id]) return false;
 
-    POS.ventas[id] = crearVentaVacia(id);
-    guardarPOSAhora();
+    const eraActiva = POS.ventaActivaId === id;
+    delete POS.ventas[id];
+    posLocalMutationAt.delete(String(id));
+    eliminarBorradorDelServidor(id);
 
-    if (POS.ventaActivaId === id) {
+    if (eraActiva || !POS.ventaActivaId || !POS.ventas[POS.ventaActivaId]) {
+        const nuevoId = uidVenta();
+        POS.ventas[nuevoId] = crearVentaVacia(nuevoId);
+        POS.ventaActivaId = nuevoId;
+    }
+
+    localStorage.setItem(POS_STORE_KEY, JSON.stringify(snapshotPOS()));
+    programarSincronizacionServidor(50);
+
+    if (eraActiva) {
         window.limpiarFlujoVentaConfirmada?.();
         window.renderTodo?.();
     }
@@ -224,17 +302,24 @@ function reiniciarVentaAbandonada(id = POS.ventaActivaId) {
 }
 
 function asegurarVentaActiva() {
-    const ids = Object.keys(POS.ventas || {});
+    if (!POS.ventas || typeof POS.ventas !== "object") {
+        POS.ventas = {};
+    }
+    const ids = Object.keys(POS.ventas);
     if (!ids.length) {
         const id = uidVenta();
         POS.ventas[id] = crearVentaVacia(id);
         POS.ventaActivaId = id;
-        guardarPOSAhora();
+        localStorage.setItem(POS_STORE_KEY, JSON.stringify(snapshotPOS()));
     }
 
     if (!POS.ventaActivaId || !POS.ventas[POS.ventaActivaId]) {
         POS.ventaActivaId = Object.keys(POS.ventas)[0];
-        guardarPOSAhora();
+        localStorage.setItem(POS_STORE_KEY, JSON.stringify(snapshotPOS()));
+    }
+
+    if (!Array.isArray(POS.ventas[POS.ventaActivaId].productos)) {
+        POS.ventas[POS.ventaActivaId].productos = [];
     }
 }
 

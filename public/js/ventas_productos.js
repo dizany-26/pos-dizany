@@ -105,16 +105,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 🔥 STOCK VIENE DEL BACKEND (SUMA DE LOTES)
     const disponible = Number(prod.stock || 0);
+    const stockMinimo = Number(prod.stock_minimo ?? 10);
+    const sinStock = disponible <= 0;
+    const stockBajo = !sinStock && disponible <= stockMinimo;
 
-    const stockText = disponible > 0
-        ? `${disponible} disponibles`
-        : "Sin stock";
+    const stockHtml = sinStock
+        ? `<i data-lucide="x-circle" width="13" height="13" class="dz-icon"></i> <span>Sin stock</span>`
+        : (stockBajo
+            ? `<i data-lucide="triangle-alert" width="13" height="13" class="dz-icon"></i> <span>Stock bajo · ${disponible}</span>`
+            : `<i data-lucide="package-check" width="13" height="13" class="dz-icon"></i> <span>${disponible} disp.</span>`);
+
+    const stockStateClass = sinStock ? "is-out" : (stockBajo ? "is-low" : "is-ok");
 
     // 🔥 PRECIO VIENE DEL BACKEND (LOTE FEFO)
     let precioBase = 0;
 
     if (Array.isArray(prod.lotes_fifo) && prod.lotes_fifo.length > 0) {
         precioBase = parseFloat(prod.lotes_fifo[0].precio_unidad || 0);
+    } else if (prod.precio_venta != null) {
+        precioBase = parseFloat(prod.precio_venta || 0);
     }
 
     const precioFinal = calcularPrecioFinal(precioBase);
@@ -123,45 +132,37 @@ document.addEventListener("DOMContentLoaded", () => {
     const precioFormateado = formatPrecioDinamico(precioFinal);
 
     // 🔥 TEXTO DE PRECIO PARA LA GRILLA
-    const precioLabel = disponible > 0
-        ? `S/ ${precioFormateado}`
-        : "Sin stock";
+    const precioBadgeHtml = precioBase > 0
+        ? `<span class="product-price-badge ${sinStock ? "is-muted" : ""}">S/ ${precioFormateado}</span>`
+        : "";
 
     const v = ventaActiva();
     const enCarrito = (v.productos || [])
         .some(it => Number(it.id) === Number(prod.id));
 
     return `
-        <div class="col-6 col-md-4 col-xl-3 mb-3 d-flex">
+        <div class="col-6 col-lg-4 col-xl-3 mb-3 d-flex">
             <div class="product-card agregar-carrito
-                ${disponible <= 0 ? "agotado" : ""}
+                ${sinStock ? "agotado" : ""}
                 ${enCarrito ? "en-carrito" : ""}"
                 data-id="${prod.id}">
 
                 <div class="product-img-wrapper">
-                    <img src="${imgSrc}" alt="${prod.nombre}" class="product-img">
-                    ${disponible > 0
-                        ? `<span class="product-price-badge">${precioLabel}</span>`
-                        : ""
-                    }
+                    <img src="${imgSrc}" alt="${prod.nombre}" class="product-img" loading="lazy" decoding="async">
+                    ${precioBadgeHtml}
                 </div>
 
                 <div class="product-info">
-                    ${IGV_PERCENT > 0
-                        ? `<small class="text-success fw-bold d-block" style="font-size:12px;">Incl. IGV</small>`
-                        : ""
-                    }
-
                     <div class="product-name" title="${prod.nombre}">
                         ${prod.nombre}
                     </div>
 
                     <div class="product-desc" title="${prod.descripcion || ""}">
-                        ${cortar(prod.descripcion, 35) || "&nbsp;"}
+                        ${cortar(prod.descripcion, 40) || "&nbsp;"}
                     </div>
 
-                    <div class="product-stock ${disponible > 0 ? "stock-ok" : "stock-low"}">
-                        <i class="fas fa-box-open"></i> ${stockText}
+                    <div class="product-stock ${stockStateClass}">
+                        ${stockHtml}
                     </div>
                 </div>
             </div>
@@ -182,80 +183,87 @@ document.addEventListener("DOMContentLoaded", () => {
             : listaVisible;
 
         resultadosDiv.classList.remove("d-none");
-        resultadosDiv.innerHTML = "";
+
+        const htmlChunks = [];
 
         // tarjeta crear producto (admin)
         if (window.USUARIO_ES_ADMIN) {
-            resultadosDiv.insertAdjacentHTML("beforeend", `
-                <div class="col-6 col-md-4 col-xl-3 mb-3">
-                    <div class="product-card crear-producto-card">
+            htmlChunks.push(`
+                <div class="col-6 col-lg-4 col-xl-3 mb-3 d-flex">
+                    <div class="product-card crear-producto-card show">
                         <div class="crear-producto-center">
-                            <div class="crear-producto-icon">+</div>
+                            <div class="crear-producto-icon"><i data-lucide="plus" width="22" height="22" stroke-width="2" class="dz-icon"></i></div>
                             <span>Crear producto</span>
                         </div>
                     </div>
                 </div>
             `);
-
-            const cardCrear = resultadosDiv.querySelector(".crear-producto-card");
-            if (cardCrear) {
-                cardCrear.classList.add("show");
-                cardCrear.addEventListener("click", () =>
-                    window.location.href = "/productos/create"
-                );
-            }
         }
 
         if (productosOrdenados.length === 0) {
-            resultadosDiv.insertAdjacentHTML("beforeend", `
+            htmlChunks.push(`
                 <div class="col-12 text-center text-muted py-3">
                     No se encontraron productos
                 </div>
             `);
+            resultadosDiv.innerHTML = htmlChunks.join("");
+            window.DizanyUI?.refreshIcons?.(resultadosDiv);
             return;
         }
 
         cacheProductos(productosOrdenados);
 
-        productosOrdenados.forEach((prod, idx) => {
-            resultadosDiv.insertAdjacentHTML("beforeend", crearCardProducto(prod));
-            const col = resultadosDiv.lastElementChild;
-            const card = col?.querySelector(".product-card");
-            if (card) {
-                card.style.transitionDelay = (idx * 0.02) + "s";
-                requestAnimationFrame(() => card.classList.add("show"));
-            }
+        productosOrdenados.forEach((prod) => {
+            htmlChunks.push(crearCardProducto(prod));
         });
 
-        // ============================
-        // CLICK AGREGAR AL CARRITO
-        // ============================
-        resultadosDiv
-            .querySelectorAll(".product-card.agregar-carrito")
-            .forEach(card => {
+        resultadosDiv.innerHTML = htmlChunks.join("");
 
-                card.addEventListener("click", async () => {
-                    const id = Number(card.dataset.id);
-                    const prod = productosCache.get(id);
-
-                    if (!prod) {
-                        return mostrarAlerta(
-                            "No se pudo obtener la información del producto."
-                        );
-                    }
-
-                    // En móvil debe ejecutarse dentro del gesto del usuario para
-                    // que el navegador vuelva a abrir el teclado inmediatamente.
-                    enfocarBuscadorPOS(true);
-
-                    try {
-                        await agregarProductoDesdeBusqueda(prod);
-                    } catch (error) {
-                        console.error(error);
-                        mostrarAlerta("No se pudo agregar el producto.");
-                    }
+        const cards = resultadosDiv.querySelectorAll(".product-card.agregar-carrito");
+        if (cards.length) {
+            requestAnimationFrame(() => {
+                cards.forEach((card, idx) => {
+                    card.style.transitionDelay = Math.min(idx, 12) * 0.015 + "s";
+                    card.classList.add("show");
                 });
             });
+        }
+
+        window.DizanyUI?.refreshIcons?.(resultadosDiv);
+    }
+
+    // Delegación única para clics en grilla de productos y tarjeta crear
+    if (resultadosDiv && !resultadosDiv.dataset.delegatedClickBound) {
+        resultadosDiv.dataset.delegatedClickBound = "1";
+        resultadosDiv.addEventListener("click", async (event) => {
+            if (event.target.closest(".crear-producto-card")) {
+                window.location.href = "/productos/create";
+                return;
+            }
+
+            const card = event.target.closest(".product-card.agregar-carrito");
+            if (!card) return;
+
+            const id = Number(card.dataset.id);
+            const prod = productosCache.get(id);
+
+            if (!prod) {
+                return mostrarAlerta(
+                    "No se pudo obtener la información del producto."
+                );
+            }
+
+            // En móvil debe ejecutarse dentro del gesto del usuario para
+            // que el navegador vuelva a abrir el teclado inmediatamente.
+            enfocarBuscadorPOS(true);
+
+            try {
+                await agregarProductoDesdeBusqueda(prod);
+            } catch (error) {
+                console.error(error);
+                mostrarAlerta("No se pudo agregar el producto.");
+            }
+        });
     }
 
     async function buscarProductosApi(searchTerm, signal) {

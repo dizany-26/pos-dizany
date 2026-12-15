@@ -102,6 +102,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    document.addEventListener('dizany:theme-changed', (event) => {
+        if (!window.flujoChart) return;
+        const dark = (event.detail?.theme || document.documentElement.getAttribute('data-theme')) === 'dark';
+        const nextLegend = dark ? '#dbe8ff' : '#1f2937';
+        const nextTick = dark ? '#b8cdef' : '#334155';
+        const nextGrid = dark ? 'rgba(120,151,194,0.20)' : 'rgba(100,116,139,0.22)';
+        const nextTooltipBg = dark ? '#0b1f3a' : '#0f172a';
+
+        window.flujoChart.options.plugins.legend.labels.color = nextLegend;
+        window.flujoChart.options.plugins.tooltip.backgroundColor = nextTooltipBg;
+        window.flujoChart.options.scales.y.grid.color = nextGrid;
+        window.flujoChart.options.scales.y.ticks.color = nextTick;
+        window.flujoChart.options.scales.x.ticks.color = nextTick;
+        window.flujoChart.update();
+    });
+
 });
 //animacion
 /* ===============================

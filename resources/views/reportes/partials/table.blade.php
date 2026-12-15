@@ -1,5 +1,5 @@
 <article class="report-panel report-table-panel">
-    <div class="report-panel-heading"><div><span class="panel-icon"><i class="fas {{ $icon }}"></i></span><h2>{{ $title }}</h2></div><span class="table-count">{{ count($rows) }} registros</span></div>
+    <div class="report-panel-heading"><div><span class="panel-icon"><x-ui.icon :name="$icon" size="16" /></span><h2>{{ $title }}</h2></div><span class="table-count">{{ count($rows) }} registros</span></div>
     <div class="report-table-scroll">
         <table class="report-table">
             <thead><tr>@foreach($headers as $header)<th>{{ $header }}</th>@endforeach</tr></thead>
@@ -35,7 +35,7 @@
                 @endswitch
                 </tr>
             @empty
-                <tr><td colspan="{{ count($headers) }}"><div class="report-empty"><i class="fas fa-folder-open"></i><p>No hay información para los filtros seleccionados.</p></div></td></tr>
+                <tr><td colspan="{{ count($headers) }}"><div class="report-empty"><i data-lucide="folder-open" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><p>No hay información para los filtros seleccionados.</p></div></td></tr>
             @endforelse
             </tbody>
         </table>

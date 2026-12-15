@@ -1,0 +1,273 @@
+/* ==========================================================================
+   DIZANY SaaS — Unified Design System Tokens (Soft Light & Deep Blue / Navy)
+   Single Source of Truth for POS, Empresa Admin & Superadmin Console
+   ========================================================================== */
+
+:root,
+:root[data-theme='light'] {
+    color-scheme: light;
+
+    /* Typography */
+    --ds-font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --ds-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* Soft Light Surfaces — muted cool slate-gray backdrop & tinted surfaces without pure-white glare */
+    --ds-bg: #E5EBF3;
+    --ds-surface: #F4F7FB;
+    --ds-surface-elevated: #F8FAFD;
+    --ds-surface-2: #DDE5F0;
+    --ds-surface-subtle: #EAEFF6;
+    --ds-hover: #D5DFEC;
+
+    /* Borders & Dividers */
+    --ds-border: #C1CDE0;
+    --ds-border-strong: #9FB1CA;
+
+    /* Inputs */
+    --ds-input-bg: #EDF2F8;
+    --ds-input-focus-bg: #F9FBFE;
+
+    /* Text Hierarchy (charcoal slate instead of pure black; WCAG AA >= 4.5:1) */
+    --ds-heading: #1E293B;
+    --ds-text: #2E3B4E;
+    --ds-text-muted: #516176;
+    --ds-text-subtle: #64748B;
+
+    /* Brand Accent — Blue Identity */
+    --ds-primary: #2563EB;
+    --ds-primary-hover: #1D4ED8;
+    --ds-primary-bright: #3B82F6;
+    --ds-primary-ink: #1D4ED8;
+    --ds-primary-soft: rgba(37, 99, 235, 0.11);
+    --ds-on-primary: #FFFFFF;
+
+    /* Semantic Status Colors */
+    --ds-success: #059669;
+    --ds-success-soft: rgba(5, 150, 105, 0.12);
+    --ds-success-ink: #047857;
+    --ds-warning: #D97706;
+    --ds-warning-soft: rgba(217, 119, 6, 0.13);
+    --ds-warning-ink: #B45309;
+    --ds-danger: #DC2626;
+    --ds-danger-soft: rgba(220, 38, 38, 0.11);
+    --ds-danger-ink: #B91C1C;
+    --ds-info: #0284C7;
+    --ds-info-soft: rgba(2, 132, 199, 0.12);
+    --ds-info-ink: #0369A1;
+
+    /* Shell Tokens */
+    --ds-header-bg: rgba(238, 243, 249, 0.94);
+    --ds-header-fg: #1E293B;
+    --ds-sidebar-bg: #EEF3F9;
+    --ds-sidebar-fg: #334155;
+    --ds-sidebar-active-bg: rgba(37, 99, 235, 0.13);
+    --ds-sidebar-active-fg: #1D4ED8;
+    --ds-scrim: rgba(15, 23, 42, 0.48);
+
+    /* Shadows */
+    --ds-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --ds-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 20px rgba(15, 23, 42, 0.05);
+    --ds-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04);
+    --ds-shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.14);
+
+    /* Spacing, Radii, Layout & Motion */
+    --ds-radius-xs: 6px;
+    --ds-radius-sm: 8px;
+    --ds-radius-md: 12px;
+    --ds-radius-lg: 16px;
+    --ds-radius-xl: 20px;
+    --ds-header-height: 60px;
+    --ds-sidebar-width: 248px;
+    --ds-sidebar-collapsed-width: 72px;
+    --ds-ring: 0 0 0 3px rgba(37, 99, 235, 0.22);
+    --ds-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --ds-fast: 140ms;
+    --ds-base: 200ms;
+
+    /* Z-Index Scale */
+    --ds-z-sidebar: 1020;
+    --ds-z-header: 1030;
+    --ds-z-dropdown: 1045;
+    --ds-z-modal: 1055;
+    --ds-z-toast: 1090;
+
+    /* Bootstrap & Legacy Variable Alignment */
+    --bs-body-bg: var(--ds-bg);
+    --bs-body-color: var(--ds-text);
+    --bs-border-color: var(--ds-border);
+    --bs-secondary-bg: var(--ds-surface-2);
+    --bs-tertiary-bg: var(--ds-surface-subtle);
+    --bs-emphasis-color: var(--ds-heading);
+    --ui-bg: var(--ds-bg);
+    --ui-surface: var(--ds-surface);
+    --ui-surface-alt: var(--ds-surface-2);
+    --ui-text: var(--ds-text);
+    --ui-text-muted: var(--ds-text-muted);
+    --ui-border: var(--ds-border);
+    --ui-primary: var(--ds-primary);
+    --ui-primary-hover: var(--ds-primary-hover);
+    --ui-success: var(--ds-success);
+    --ui-warning: var(--ds-warning);
+    --ui-danger: var(--ds-danger);
+    --ui-info: var(--ds-info);
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+
+    /* Deep Blue / Navy Palette (aligned with /registro dark design) */
+    --ds-bg: #080D18;
+    --ds-surface: #0E1728;
+    --ds-surface-elevated: #121E34;
+    --ds-surface-2: #15243E;
+    --ds-surface-subtle: #101A2D;
+    --ds-hover: #192B4A;
+
+    --ds-border: #263650;
+    --ds-border-strong: #344B70;
+
+    --ds-input-bg: #0B1322;
+    --ds-input-focus-bg: #0F1A2E;
+
+    --ds-heading: #F1F5F9;
+    --ds-text: #E2E8F0;
+    --ds-text-muted: #9DB0C9;
+    --ds-text-subtle: #8296B0;
+
+    /* Blue Primary — NO green primary in dark mode */
+    --ds-primary: #3B82F6;
+    --ds-primary-hover: #2563EB;
+    --ds-primary-bright: #60A5FA;
+    --ds-primary-ink: #93C5FD;
+    --ds-primary-soft: rgba(59, 130, 246, 0.16);
+    --ds-on-primary: #FFFFFF;
+
+    /* Semantic Status Colors */
+    --ds-success: #10B981;
+    --ds-success-soft: rgba(16, 185, 129, 0.15);
+    --ds-success-ink: #34D399;
+    --ds-warning: #F59E0B;
+    --ds-warning-soft: rgba(245, 158, 11, 0.15);
+    --ds-warning-ink: #FBBF24;
+    --ds-danger: #EF4444;
+    --ds-danger-soft: rgba(239, 68, 68, 0.15);
+    --ds-danger-ink: #FCA5A5;
+    --ds-info: #38BDF8;
+    --ds-info-soft: rgba(56, 189, 248, 0.15);
+    --ds-info-ink: #7DD3FC;
+
+    /* Shell Tokens */
+    --ds-header-bg: rgba(14, 23, 40, 0.90);
+    --ds-header-fg: #F1F5F9;
+    --ds-sidebar-bg: #0E1728;
+    --ds-sidebar-fg: #CBD5E1;
+    --ds-sidebar-active-bg: rgba(59, 130, 246, 0.18);
+    --ds-sidebar-active-fg: #93C5FD;
+    --ds-scrim: rgba(2, 6, 23, 0.72);
+
+    /* Shadows */
+    --ds-shadow-xs: 0 1px 2px rgba(2, 6, 23, 0.35);
+    --ds-shadow-sm: 0 2px 8px rgba(2, 6, 23, 0.35), 0 8px 20px rgba(2, 6, 23, 0.25);
+    --ds-shadow-md: 0 10px 28px rgba(2, 6, 23, 0.44);
+    --ds-shadow-lg: 0 24px 56px rgba(2, 6, 23, 0.62);
+
+    --ds-ring: 0 0 0 3px rgba(96, 165, 250, 0.28);
+
+    --bs-body-bg: var(--ds-bg);
+    --bs-body-color: var(--ds-text);
+    --bs-border-color: var(--ds-border);
+    --bs-secondary-bg: var(--ds-surface-2);
+    --bs-tertiary-bg: var(--ds-surface-subtle);
+    --bs-emphasis-color: var(--ds-heading);
+}
+
+/* Global Base Rules */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--ds-bg);
+    color: var(--ds-text);
+    font-family: var(--ds-font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+    color: var(--ds-heading);
+    letter-spacing: -0.02em;
+}
+
+a {
+    color: var(--ds-primary-ink);
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--ds-primary-hover);
+}
+
+:where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ds-primary-bright);
+    outline-offset: 2px;
+}
+
+.ds-mono,
+.font-mono,
+code {
+    font-family: var(--ds-font-mono);
+}
+
+.ds-num,
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Muted utility harmonized across Soft Light & Deep Blue Dark */
+.text-muted,
+.ds-muted {
+    color: var(--ds-text-muted) !important;
+}
+
+.text-subtle {
+    color: var(--ds-text-subtle) !important;
+}
+
+/* Scrollbar discipline */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--ds-border-strong);
+    border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--ds-text-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

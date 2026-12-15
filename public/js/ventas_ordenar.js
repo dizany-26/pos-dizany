@@ -3,41 +3,78 @@
 // ===============================
 
 document.addEventListener("DOMContentLoaded", () => {
-
-    // ============================
-    // MODAL ORDENAR
-    // ============================
+    const STORAGE_KEY = "dizany_pos_sort_order";
     const modalOrdenarEl = document.getElementById("modalOrdenar");
     const modalOrdenar =
         (window.bootstrap && modalOrdenarEl)
-            ? new bootstrap.Modal(modalOrdenarEl)
+            ? bootstrap.Modal.getOrCreateInstance(modalOrdenarEl)
             : null;
 
     const btnOrdenar = document.getElementById("btn-ordenar");
-    let ordenSeleccionada = null;
+    const ordenBtns = Array.from(document.querySelectorAll(".orden-btn"));
+    const validTypes = new Set(ordenBtns.map(btn => btn.dataset.type).filter(Boolean));
+
+    function readSavedOrder() {
+        try {
+            const value = window.sessionStorage?.getItem(STORAGE_KEY) || null;
+            return value && validTypes.has(value) ? value : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function saveOrder(tipo) {
+        try {
+            if (!window.sessionStorage) return;
+            if (tipo) window.sessionStorage.setItem(STORAGE_KEY, tipo);
+            else window.sessionStorage.removeItem(STORAGE_KEY);
+        } catch {
+            // Ignore storage errors in restricted contexts
+        }
+    }
+
+    let ordenAplicada = readSavedOrder();
+    let ordenBorrador = ordenAplicada;
+
+    function syncOrdenButtons(tipoActivo) {
+        ordenBtns.forEach(btn => {
+            const isSelected = Boolean(tipoActivo && btn.dataset.type === tipoActivo);
+            btn.classList.toggle("active", isSelected);
+            btn.setAttribute("aria-pressed", String(isSelected));
+        });
+    }
+
+    function syncTriggerState() {
+        if (!btnOrdenar) return;
+        const activeBtn = ordenAplicada
+            ? ordenBtns.find(btn => btn.dataset.type === ordenAplicada)
+            : null;
+        btnOrdenar.classList.toggle("is-sorted", Boolean(ordenAplicada));
+        btnOrdenar.setAttribute("aria-pressed", String(Boolean(ordenAplicada)));
+        const label = activeBtn ? `Orden: ${activeBtn.textContent.trim()}` : "Ordenar productos";
+        btnOrdenar.setAttribute("data-tooltip", label);
+        btnOrdenar.setAttribute("aria-label", label);
+    }
 
     if (btnOrdenar && modalOrdenar) {
         btnOrdenar.addEventListener("click", () => modalOrdenar.show());
     }
 
-    // ============================
-    // BOTONES DE ORDEN
-    // ============================
-    const ordenBtns = document.querySelectorAll(".orden-btn");
-
-    if (ordenBtns.length) {
-        ordenBtns.forEach(btn => {
-            btn.addEventListener("click", () => {
-                ordenBtns.forEach(b => b.classList.remove("active"));
-                btn.classList.add("active");
-                ordenSeleccionada = btn.dataset.type;
-            });
+    if (modalOrdenarEl) {
+        modalOrdenarEl.addEventListener("show.bs.modal", () => {
+            ordenBorrador = ordenAplicada;
+            syncOrdenButtons(ordenBorrador);
         });
     }
 
-    // ============================
-    // ORDENAR PRODUCTOS
-    // ============================
+    ordenBtns.forEach(btn => {
+        btn.setAttribute("aria-pressed", "false");
+        btn.addEventListener("click", () => {
+            ordenBorrador = btn.dataset.type || null;
+            syncOrdenButtons(ordenBorrador);
+        });
+    });
+
     function datoProducto(producto, campo) {
         const completo = (window.PRODUCTOS_SNAPSHOT || [])
             .find(p => Number(p.id) === Number(producto.id));
@@ -45,36 +82,47 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function valorOrden(producto, tipo) {
+        const completo = (window.PRODUCTOS_SNAPSHOT || [])
+            .find(p => Number(p.id) === Number(producto.id));
+
         switch (tipo) {
             case "az":
             case "za":
                 return String(datoProducto(producto, "nombre") || "");
             case "precio_asc":
             case "precio_desc":
-                return Number(producto.lotes_fifo?.[0]?.precio_unidad
-                    ?? (window.PRODUCTOS_SNAPSHOT || []).find(p => Number(p.id) === Number(producto.id))?.lotes_fifo?.[0]?.precio_unidad
-                    ?? producto.precio_venta ?? 0);
+                return Number(
+                    producto.precio_venta_actual
+                    ?? completo?.precio_venta_actual
+                    ?? producto.lotes_fifo?.[0]?.precio_unidad
+                    ?? completo?.lotes_fifo?.[0]?.precio_unidad
+                    ?? producto.precio_venta
+                    ?? completo?.precio_venta
+                    ?? producto.precio
+                    ?? completo?.precio
+                    ?? 0
+                );
             case "stock_asc":
             case "stock_desc":
-                return Number(datoProducto(producto, "stock") || 0);
+                return Number(producto.stock_total ?? completo?.stock_total ?? datoProducto(producto, "stock") ?? 0);
             case "menos_vendidos":
             case "mas_vendidos":
-                return Number(datoProducto(producto, "total_vendido_30d") || 0);
+                return Number(datoProducto(producto, "total_vendido_30d") ?? datoProducto(producto, "total_vendido") ?? 0);
             case "fecha_asc":
             case "fecha_desc":
-                return Date.parse(datoProducto(producto, "created_at") || "") || 0;
+                return Date.parse(datoProducto(producto, "created_at") || "") || Number(producto.id || 0);
             default:
                 return 0;
         }
     }
 
     function aplicarOrden(lista) {
-        if (!ordenSeleccionada || !Array.isArray(lista)) return lista;
+        if (!ordenAplicada || !Array.isArray(lista)) return lista;
         const descendente = ["za", "precio_desc", "stock_desc", "mas_vendidos", "fecha_desc"]
-            .includes(ordenSeleccionada);
+            .includes(ordenAplicada);
         return [...lista].sort((a, b) => {
-            const primero = valorOrden(a, ordenSeleccionada);
-            const segundo = valorOrden(b, ordenSeleccionada);
+            const primero = valorOrden(a, ordenAplicada);
+            const segundo = valorOrden(b, ordenAplicada);
             const diferencia = typeof primero === "string"
                 ? primero.localeCompare(segundo, "es", { sensitivity: "base" })
                 : primero - segundo;
@@ -82,50 +130,43 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    function refrescarGrilla() {
+        const listaActual = window.obtenerListaVisiblePOS?.() || [];
+        window.renderGrillaProductos?.(listaActual);
+    }
+
     function ordenarProductos(tipo) {
-        ordenSeleccionada = tipo;
-        renderGrillaProductos(window.obtenerListaVisiblePOS?.() || []);
+        ordenAplicada = tipo && validTypes.has(tipo) ? tipo : null;
+        ordenBorrador = ordenAplicada;
+        saveOrder(ordenAplicada);
+        syncOrdenButtons(ordenAplicada);
+        syncTriggerState();
+        refrescarGrilla();
     }
 
     window.aplicarOrdenProductosPOS = aplicarOrden;
 
-    // ============================
-    // LIMPIAR ORDEN
-    // ============================
     const btnLimpiarOrden = document.getElementById("btn-limpiar-orden");
-
     if (btnLimpiarOrden) {
         btnLimpiarOrden.addEventListener("click", () => {
-
-            ordenSeleccionada = null;
-
-            document
-                .querySelectorAll(".orden-btn")
-                .forEach(b => b.classList.remove("active"));
-
-            renderGrillaProductos(window.obtenerListaVisiblePOS?.() || []);
-
+            ordenarProductos(null);
             if (modalOrdenar) modalOrdenar.hide();
         });
     }
 
-    // ============================
-    // APLICAR ORDEN
-    // ============================
     const btnAplicarOrden = document.getElementById("btn-aplicar-orden");
-
     if (btnAplicarOrden) {
         btnAplicarOrden.addEventListener("click", () => {
-            if (ordenSeleccionada) {
-                ordenarProductos(ordenSeleccionada);
-            }
+            ordenarProductos(ordenBorrador);
             if (modalOrdenar) modalOrdenar.hide();
         });
     }
 
-    // ============================
-    // EXPONER
-    // ============================
-    window.ordenarProductos = ordenarProductos;
+    syncOrdenButtons(ordenAplicada);
+    syncTriggerState();
+    if (ordenAplicada && typeof window.renderGrillaProductos === "function") {
+        refrescarGrilla();
+    }
 
+    window.ordenarProductos = ordenarProductos;
 });

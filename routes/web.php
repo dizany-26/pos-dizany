@@ -348,6 +348,8 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
             ->middleware('role:Administrador')
             ->name('sunat.sol.link');
         Route::get('/ventas/{id}/detalle', [VentaController::class, 'detalle']);
+        Route::get('/ventas/{venta}/comprobante', [VentaController::class, 'descargarPorFormato'])
+            ->name('ventas.comprobante');
         Route::get('/ventas/{id}', [VentaController::class, 'show'])->name('ventas.show');
         Route::get('/comprobantes/descargar/{filename}', [VentaController::class, 'descargarComprobante']);
         Route::post('/autorizar', [VentaController::class, 'autorizar'])

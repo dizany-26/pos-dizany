@@ -3,7 +3,7 @@
 {{-- Activa el sistema de header-actions --}}
 @section('header-back')
 <button class="btn-header-back" onclick="history.back()">
-    <i class="fas fa-arrow-left"></i>
+    <i data-lucide="arrow-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
 </button>
 @endsection
 
@@ -15,31 +15,31 @@ Movimientos
 
 @if(auth()->user()->esAdmin())
     <button class="btn-gasto" data-bs-toggle="modal" data-bs-target="#modalAbrirCaja">
-        <i class="fas fa-cash-register"></i>
+        <i data-lucide="calculator" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
         <span class="btn-text">Abrir / asignar caja</span>
     </button>
 @endif
 
 @if($cajaAbierta?->estado === 'abierta')
     <button class="btn-gasto" data-bs-toggle="modal" data-bs-target="#modalCerrarCaja">
-        <i class="fas fa-lock"></i>
+        <i data-lucide="lock" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
         <span class="btn-text">{{ auth()->user()->esAdmin() ? 'Cerrar caja' : 'Solicitar cierre' }}</span>
     </button>
 @elseif($cajaAbierta?->estado === 'pendiente_cierre')
     @if(auth()->user()->esAdmin())
         <a class="btn-gasto" href="{{ route('movimientos.index', ['tipo' => 'cierres', 'rango' => request('rango', 'diario'), 'fecha' => request('fecha', now()->format('Y-m-d'))]) }}">
-            <i class="fas fa-clipboard-check"></i>
+            <i data-lucide="file-check" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
             <span class="btn-text">Revisar cierre</span>
         </a>
     @else
         <button class="btn-gasto" type="button" disabled title="Esperando revisión del administrador">
-            <i class="fas fa-hourglass-half"></i>
+            <i data-lucide="clock" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
             <span class="btn-text">Cierre pendiente</span>
         </button>
     @endif
 @elseif(!auth()->user()->esAdmin())
     <button class="btn-gasto" type="button" disabled title="El administrador debe asignarte una caja">
-        <i class="fas fa-lock"></i>
+        <i data-lucide="lock" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
         <span class="btn-text">Sin caja</span>
     </button>
 @endif
@@ -53,25 +53,25 @@ Movimientos
     @endphp
     <div class="dropdown">
         <button class="btn-gasto dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="fas fa-file-download"></i>
+            <i data-lucide="download" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
             <span class="btn-text">Reporte</span>
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
             <li>
                 <a class="dropdown-item" href="{{ route('movimientos.reporte', array_merge($reporteFiltros, ['formato' => 'pdf'])) }}">
-                    <i class="fas fa-file-pdf text-danger me-2"></i>Descargar PDF
+                    <i data-lucide="file-text" width="15" height="15" stroke-width="1.85" class="text-danger me-2 dz-icon"></i>Descargar PDF
                 </a>
             </li>
             <li>
                 <a class="dropdown-item" href="{{ route('movimientos.reporte', array_merge($reporteFiltros, ['formato' => 'excel'])) }}">
-                    <i class="fas fa-file-excel text-success me-2"></i>Descargar Excel
+                    <i data-lucide="file-spreadsheet" width="15" height="15" stroke-width="1.85" class="text-success me-2 dz-icon"></i>Descargar Excel
                 </a>
             </li>
             @if(auth()->user()->esAdmin())
             <li><hr class="dropdown-divider"></li>
             <li>
                 <a class="dropdown-item" href="{{ route('movimientos.index', ['tipo' => 'cuadre', 'rango' => 'mensual', 'fecha' => now()->format('Y-m')]) }}">
-                    <i class="fas fa-scale-balanced text-primary me-2"></i>Ir a Cuadre mensual
+                    <i data-lucide="calculator" width="15" height="15" stroke-width="1.85" class="text-primary me-2 dz-icon"></i>Ir a Cuadre mensual
                 </a>
             </li>
             @endif
@@ -143,7 +143,7 @@ Movimientos
 
                 @if($cajaSeleccionada)
                 <div class="cash-session-filter-summary">
-                    <i class="fas fa-clock"></i>
+                    <i data-lucide="clock" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                     <div>
                         <strong>Jornada de caja #{{ $cajaSeleccionada->id }} · {{ $cajaSeleccionada->usuario?->nombre ?? 'Sin cajero' }}</strong>
                         <small>
@@ -181,12 +181,12 @@ Movimientos
                         data-input
                     >
                     <span class="input-group-text" data-toggle aria-label="Seleccionar mes">
-                        <i class="fa fa-calendar"></i>
+                        <i data-lucide="calendar" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                     </span>
                 </div>
             </form>
             <div class="monthly-reconciliation-state {{ $conciliacionMensual ? ((float) $conciliacionMensual->diferencia == 0.0 ? 'is-balanced' : 'has-difference') : 'is-pending' }}">
-                <i class="fas {{ $conciliacionMensual ? ((float) $conciliacionMensual->diferencia == 0.0 ? 'fa-circle-check' : 'fa-triangle-exclamation') : 'fa-clock' }}"></i>
+                <x-ui.icon :name="$conciliacionMensual ? ((float) $conciliacionMensual->diferencia == 0.0 ? 'check-circle-2' : 'triangle-alert') : 'clock'" size="16" />
                 <div>
                     <span>{{ $conciliacionMensual ? 'Último cuadre guardado' : 'Cuadre pendiente' }}</span>
                     <strong>{{ $conciliacionMensual ? 'Diferencia S/ '.number_format((float) $conciliacionMensual->diferencia, 2) : 'Completa la verificación' }}</strong>
@@ -197,14 +197,14 @@ Movimientos
         @else
         <form method="GET"
               action="{{ route('movimientos.index') }}"
-              class="row g-3 mb-4 movement-filter-form {{ $tipo === 'transacciones' ? 'movement-filter-form-transactions' : '' }}">
+              class="d-flex flex-wrap gap-2 mb-4 movement-filter-form {{ $tipo === 'transacciones' ? 'movement-filter-form-transactions' : '' }}">
 
             <input type="hidden" name="tipo" value="{{ request('tipo','transacciones') }}">
             <input type="hidden" name="tab" value="{{ $tab }}">
             <input type="hidden" name="filtro_modo" value="{{ $filtroModo }}">
 
             @if($tipo === 'transacciones')
-            <div class="col-lg-3 col-md-6">
+            <div style="flex: 1.3 1 180px; min-width: 170px;">
                 <select name="caja_id" class="form-select ui-input" data-select-search="true" onchange="this.form.elements.filtro_modo.value = this.value ? 'caja' : 'fecha'; this.form.submit()">
                     <option value="">Filtrar por fecha</option>
                     @foreach($cajasFiltro as $cajaFiltro)
@@ -220,7 +220,7 @@ Movimientos
             </div>
             @endif
 
-            <div class="col-lg-2 col-md-6">
+            <div style="flex: 0.75 1 120px; min-width: 115px;">
                 <select name="rango"
                         class="form-select ui-input"
                         onchange="if (this.form.elements.caja_id) this.form.elements.caja_id.value = ''; this.form.elements.filtro_modo.value = 'fecha'; this.form.submit()">
@@ -232,7 +232,7 @@ Movimientos
                 </select>
             </div>
 
-            <div class="col-lg-2 col-md-6">
+            <div style="flex: 1 1 160px; min-width: 155px;">
                 {{-- Wrapper relativo (CLAVE) --}}
                 <div class="position-relative" id="year-picker-wrapper">
 
@@ -248,7 +248,7 @@ Movimientos
                             data-input
                         >
                         <span class="input-group-text" data-toggle>
-                            <i class="fa fa-calendar"></i>
+                            <i data-lucide="calendar" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                         </span>
                     </div>
 
@@ -273,7 +273,7 @@ Movimientos
             </div>
 
             @if($tipo === 'transacciones')
-            <div class="col-lg-2 col-md-6">
+            <div style="flex: 1.25 1 180px; min-width: 175px;">
                 <select name="metodo" class="form-select ui-input" onchange="this.form.submit()">
                     <option value="">Todos los métodos</option>
                     <option value="efectivo" @selected($metodo === 'efectivo')>Efectivo</option>
@@ -289,7 +289,7 @@ Movimientos
             </div>
             @endif
 
-            <div class="{{ $tipo === 'transacciones' ? 'col-lg-3 col-md-6' : 'col-md-3' }}">
+            <div style="flex: {{ $tipo === 'transacciones' ? '2 1 280px' : '1 1 260px' }}; min-width: 220px;">
                 <div class="{{ $tipo === 'transacciones' ? 'movement-search-group' : '' }}">
                 @if($tipo === 'transacciones')
                 <select name="buscar_en" id="movimiento-buscar-en" class="form-select ui-input">
@@ -319,108 +319,36 @@ Movimientos
 
         @if($tipo === 'transacciones')
         {{-- ================= KPIs ================= --}}
-        <div class="row mb-4 g-2 movement-kpi-row">
-
-            <div class="{{ auth()->user()->esAdmin() ? 'col-xl col-md-6' : 'col-md-6' }}">
-                <div class="card ui-card dashboard-card movement-kpi movement-kpi-income rounded-4 h-100">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <div class="icon-soft icon-soft-primary">
-                            <i class="fas fa-chart-line"></i>
-                        </div>
-                        <div>
-                            <small class="text-muted">Ingresos netos</small>
-                            <h5 class="fw-bold mb-0">
-                                S/ {{ number_format($balance ?? 0, 2) }}
-                            </h5>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="movement-kpi-grid {{ auth()->user()->esAdmin() ? '' : 'is-compact' }} mb-4">
+            <x-ui.kpi label="Ingresos netos" icon="trending-up" tone="primary" class="h-100">
+                <x-slot:customValue>S/ {{ number_format($balance ?? 0, 2) }}</x-slot:customValue>
+            </x-ui.kpi>
 
             @if(auth()->user()->esAdmin())
-            <div class="col-xl col-md-6">
-                <div class="card ui-card dashboard-card movement-kpi movement-kpi-sales rounded-4 h-100">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <div class="icon-soft icon-soft-success">
-                            <i class="fas fa-cash-register"></i>
-                        </div>
-                        <div>
-                            <small class="text-muted">Ventas totales</small>
-                            <h5 class="fw-bold text-success mb-0">
-                                S/ {{ number_format($ventas ?? 0, 2) }}
-                            </h5>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                <x-ui.kpi label="Ventas totales" icon="calculator" tone="success" class="h-100">
+                    <x-slot:customValue><span class="text-success">S/ {{ number_format($ventas ?? 0, 2) }}</span></x-slot:customValue>
+                </x-ui.kpi>
 
-            <div class="col-xl col-md-6">
-                <div class="card ui-card dashboard-card movement-kpi movement-kpi-net rounded-4 h-100">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <div class="icon-soft icon-soft-success"><i class="fas fa-chart-column"></i></div>
-                        <div><small class="text-muted">Ventas netas</small><h5 class="fw-bold text-success mb-0">S/ {{ number_format($ventasNetas ?? 0, 2) }}</h5></div>
-                    </div>
-                </div>
-            </div>
+                <x-ui.kpi label="Ventas netas" icon="pie-chart" tone="success" class="h-100">
+                    <x-slot:customValue><span class="text-success">S/ {{ number_format($ventasNetas ?? 0, 2) }}</span></x-slot:customValue>
+                </x-ui.kpi>
 
-            <div class="col-xl col-md-6">
-                <div class="card ui-card dashboard-card movement-kpi movement-kpi-returns rounded-4 h-100">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <div class="icon-soft icon-soft-danger"><i class="fas fa-rotate-left"></i></div>
-                        <div><small class="text-muted">Devoluciones</small><h5 class="fw-bold text-danger mb-0">S/ {{ number_format($importeDevoluciones ?? 0, 2) }}</h5></div>
-                    </div>
-                </div>
-            </div>
+                <x-ui.kpi label="Devoluciones" icon="rotate-ccw" tone="danger" class="h-100">
+                    <x-slot:customValue><span class="text-danger">S/ {{ number_format($importeDevoluciones ?? 0, 2) }}</span></x-slot:customValue>
+                </x-ui.kpi>
 
-            <div class="col-xl col-md-6">
-                <div class="card ui-card dashboard-card movement-kpi movement-kpi-expenses rounded-4 h-100">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <div class="icon-soft icon-soft-danger">
-                            <i class="fas fa-coins"></i>
-                        </div>
-                        <div>
-                            <small class="text-muted">Gastos totales</small>
-                            <h5 class="fw-bold text-danger mb-0">
-                                S/ {{ number_format($gastos ?? 0, 2) }}
-                            </h5>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                <x-ui.kpi label="Gastos totales" icon="coins" tone="danger" class="h-100">
+                    <x-slot:customValue><span class="text-danger">S/ {{ number_format($gastos ?? 0, 2) }}</span></x-slot:customValue>
+                </x-ui.kpi>
 
-            <div class="col-xl col-md-6">
-                <div class="card ui-card dashboard-card movement-kpi movement-kpi-profit rounded-4 h-100">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <div class="icon-soft icon-soft-warning">
-                            <i class="fas fa-sack-dollar"></i>
-                        </div>
-                        <div>
-                            <small class="text-muted">Ganancia</small>
-                            <h5 class="fw-bold {{ $ganancias >= 0 ? 'text-success' : 'text-danger' }} mb-0">
-                                S/ {{ number_format($ganancias ?? 0, 2) }}
-                            </h5>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                <x-ui.kpi label="Ganancia" icon="wallet" tone="warning" class="h-100">
+                    <x-slot:customValue><span class="{{ ($ganancias ?? 0) >= 0 ? 'text-success' : 'text-danger' }}">S/ {{ number_format($ganancias ?? 0, 2) }}</span></x-slot:customValue>
+                </x-ui.kpi>
             @else
-            <div class="col-md-6">
-                <div class="card ui-card dashboard-card rounded-4 h-100">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <div class="icon-soft icon-soft-danger">
-                            <i class="fas fa-coins"></i>
-                        </div>
-                        <div>
-                            <small class="text-muted">Tus gastos</small>
-                            <h5 class="fw-bold text-danger mb-0">
-                                S/ {{ number_format($gastos ?? 0, 2) }}
-                            </h5>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                <x-ui.kpi label="Tus gastos" icon="coins" tone="danger" class="h-100">
+                    <x-slot:customValue><span class="text-danger">S/ {{ number_format($gastos ?? 0, 2) }}</span></x-slot:customValue>
+                </x-ui.kpi>
             @endif
-
         </div>
         @endif
 
@@ -430,7 +358,7 @@ Movimientos
             $tabs = ['ingresos' => 'Ingresos', 'egresos' => 'Egresos', 'por_cobrar' => 'Por cobrar'];
         @endphp
 
-        <div class="d-flex flex-wrap gap-2 mb-3">
+        <div class="movimientos-subtabs mb-3">
             @foreach($tabs as $key => $label)
                 <a class="btn-soft {{ $tab === $key ? 'btn-soft-primary' : 'btn-soft-info' }}"
                    href="{{ route('movimientos.index', array_merge(request()->query(), ['tab' => $key])) }}">
@@ -448,7 +376,7 @@ Movimientos
                 @include('movimientos._devoluciones')
             @elseif($tipo === 'transacciones')
             <div class="table-responsive ui-scroll">
-                <table class="table ui-table align-middle mb-0">
+                <table class="table ui-table align-middle mb-0 movement-transactions-table">
                     <thead>
                         <tr>
                             <th>Fecha</th>
@@ -469,27 +397,33 @@ Movimientos
                             data-mov-id="{{ $movimiento->id }}">
 
                             <td data-label="Fecha">
-                                {{ \Carbon\Carbon::parse($movimiento->fecha)->format('d/m/Y') }}
-                                <small class="d-block text-muted">{{ $movimiento->created_at?->format('h:i A') ?? '—' }}</small>
+                                <div class="movement-card-value">
+                                    <span>{{ \Carbon\Carbon::parse($movimiento->fecha)->format('d/m/Y') }}</span>
+                                    <small class="d-block text-muted">{{ $movimiento->created_at?->format('h:i A') ?? '—' }}</small>
+                                </div>
                             </td>
-                            <td data-label="Concepto">{{ $movimiento->concepto }}</td>
+                            <td data-label="Concepto">
+                                <div class="movement-card-value">{{ $movimiento->concepto }}</div>
+                            </td>
                             @php
                                 $clienteMovimiento = $movimiento->venta?->cliente;
                                 $documentoCliente = $clienteMovimiento?->dni ?: $clienteMovimiento?->ruc;
                             @endphp
                             <td data-label="DNI / RUC">
-                                <span class="fw-semibold text-nowrap">{{ $documentoCliente ?: '—' }}</span>
-                                @if($documentoCliente && $clienteMovimiento?->nombre)
-                                    @if(mb_strlen($clienteMovimiento->nombre) > 24)
-                                        <small class="d-block text-muted">{{ \Illuminate\Support\Str::limit($clienteMovimiento->nombre, 24) }}</small>
-                                        <details class="client-name-details">
-                                            <summary><span class="show-more">Ver más</span><span class="show-less">Ver menos</span></summary>
-                                            <small class="d-block text-muted mt-1">{{ $clienteMovimiento->nombre }}</small>
-                                        </details>
-                                    @else
-                                        <small class="d-block text-muted">{{ $clienteMovimiento->nombre }}</small>
+                                <div class="movement-card-value">
+                                    <span class="fw-semibold text-nowrap">{{ $documentoCliente ?: '—' }}</span>
+                                    @if($documentoCliente && $clienteMovimiento?->nombre)
+                                        @if(mb_strlen($clienteMovimiento->nombre) > 24)
+                                            <small class="d-block text-muted">{{ \Illuminate\Support\Str::limit($clienteMovimiento->nombre, 24) }}</small>
+                                            <details class="client-name-details">
+                                                <summary><span class="show-more">Ver más</span><span class="show-less">Ver menos</span></summary>
+                                                <small class="d-block text-muted mt-1">{{ $clienteMovimiento->nombre }}</small>
+                                            </details>
+                                        @else
+                                            <small class="d-block text-muted">{{ $clienteMovimiento->nombre }}</small>
+                                        @endif
                                     @endif
-                                @endif
+                                </div>
                             </td>
                             @php
                                 $metodoPago = strtolower($movimiento->metodo_pago ?? 'otro');
@@ -501,48 +435,56 @@ Movimientos
                                 };
                             @endphp
                             <td data-label="Método">
-                                <span class="payment-method-badge payment-method-{{ $metodoPago }}">{{ $metodoLabel }}</span>
+                                <div class="movement-card-value">
+                                    <span class="payment-method-badge payment-method-{{ $metodoPago }}">{{ $metodoLabel }}</span>
+                                </div>
                             </td>
 
                             <td data-label="Estado">
-                                @if ($movimiento->estado === 'pagado')
-                                    <span class="ui-badge ui-badge-success">Pagado</span>
-                                @elseif ($movimiento->estado === 'pendiente')
-                                    <span class="ui-badge ui-badge-warning">Pendiente</span>
-                                @elseif ($movimiento->estado === 'anulado')
-                                    <span class="ui-badge ui-badge-danger">Anulado</span>
-                                @endif
-                                @if($movimiento->referencia_tipo === 'venta' && $movimiento->venta?->devoluciones?->isNotEmpty())
-                                    @php
-                                        $cantidadVendida = (int) $movimiento->venta->detalleVentas->sum('cantidad');
-                                        $cantidadDevuelta = (int) $movimiento->venta->devoluciones->sum(fn ($devolucion) => $devolucion->detalles->sum('cantidad'));
-                                    @endphp
-                                    <span class="ui-badge {{ $cantidadDevuelta >= $cantidadVendida ? 'ui-badge-danger' : 'ui-badge-warning' }} d-block mt-1">
-                                        {{ $cantidadDevuelta >= $cantidadVendida ? 'Devuelta total' : 'Devuelta parcial' }}
-                                    </span>
-                                @endif
+                                <div class="movement-card-value">
+                                    @if ($movimiento->estado === 'pagado')
+                                        <span class="ui-badge ui-badge-success">Pagado</span>
+                                    @elseif ($movimiento->estado === 'pendiente')
+                                        <span class="ui-badge ui-badge-warning">Pendiente</span>
+                                    @elseif ($movimiento->estado === 'anulado')
+                                        <span class="ui-badge ui-badge-danger">Anulado</span>
+                                    @endif
+                                    @if($movimiento->referencia_tipo === 'venta' && $movimiento->venta?->devoluciones?->isNotEmpty())
+                                        @php
+                                            $cantidadVendida = (int) $movimiento->venta->detalleVentas->sum('cantidad');
+                                            $cantidadDevuelta = (int) $movimiento->venta->devoluciones->sum(fn ($devolucion) => $devolucion->detalles->sum('cantidad'));
+                                        @endphp
+                                        <span class="ui-badge {{ $cantidadDevuelta >= $cantidadVendida ? 'ui-badge-danger' : 'ui-badge-warning' }} mt-1">
+                                            {{ $cantidadDevuelta >= $cantidadVendida ? 'Devuelta total' : 'Devuelta parcial' }}
+                                        </span>
+                                    @endif
+                                </div>
                             </td>
 
                             <td data-label="Monto"
                                 class="text-end fw-bold {{ $movimiento->tipo === 'ingreso' ? 'text-success' : 'text-danger' }}">
-                                {{ $movimiento->tipo === 'ingreso' ? '+' : '-' }}
-                                S/ {{ number_format($movimiento->monto_mostrado ?? $movimiento->monto, 2) }}
-                                @if($metodoPago === 'mixto' && in_array($metodo, ['', 'mixto'], true) && $movimiento->venta?->pagos?->isNotEmpty())
-                                    <small class="d-block text-muted fw-normal mt-1">
-                                        @foreach($movimiento->venta->pagos as $pago)
-                                            {{ ucfirst($pago->metodo_pago) }} S/ {{ number_format($pago->monto, 2) }}@if(!$loop->last) <span class="mx-1">+</span> @endif
-                                        @endforeach
-                                    </small>
-                                @endif
-                                @if($movimiento->monto_total_venta !== null)
-                                    <small class="d-block text-muted fw-normal">Venta total: S/ {{ number_format($movimiento->monto_total_venta, 2) }}</small>
-                                @endif
+                                <div class="movement-card-value">
+                                    <span>
+                                        {{ $movimiento->tipo === 'ingreso' ? '+' : '-' }}
+                                        S/ {{ number_format($movimiento->monto_mostrado ?? $movimiento->monto, 2) }}
+                                    </span>
+                                    @if($metodoPago === 'mixto' && in_array($metodo, ['', 'mixto'], true) && $movimiento->venta?->pagos?->isNotEmpty())
+                                        <small class="d-block text-muted fw-normal mt-1">
+                                            @foreach($movimiento->venta->pagos as $pago)
+                                                {{ ucfirst($pago->metodo_pago) }} S/ {{ number_format($pago->monto, 2) }}@if(!$loop->last) <span class="mx-1">+</span> @endif
+                                            @endforeach
+                                        </small>
+                                    @endif
+                                    @if($movimiento->monto_total_venta !== null)
+                                        <small class="d-block text-muted fw-normal">Venta total: S/ {{ number_format($movimiento->monto_total_venta, 2) }}</small>
+                                    @endif
+                                </div>
                             </td>
 
                             <td data-label="Acciones" class="text-center">
                                 <div class="movement-row-actions d-none d-lg-flex">
                                     <button type="button" class="btn-soft btn-soft-primary btn-soft-icon btn-sm js-open-movement-detail" title="Ver detalle" aria-label="Ver detalle">
-                                        <i class="fas fa-eye"></i>
+                                        <i data-lucide="eye" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                     </button>
                                     @if(auth()->user()->esAdmin() && $movimiento->referencia_tipo === 'venta' && $movimiento->venta?->activo && $movimiento->venta?->estado !== 'anulada')
                                         <div class="dropdown movement-actions-dropdown">
@@ -553,13 +495,13 @@ Movimientos
                                                     aria-expanded="false"
                                                     title="Más acciones"
                                                     aria-label="Más acciones">
-                                                <i class="fas fa-ellipsis-vertical"></i>
+                                                <i data-lucide="more-vertical" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end movement-actions-menu">
                                                 <li>
                                                     <a href="{{ route('movimientos.index', ['tipo' => 'devoluciones', 'rango' => 'diario', 'fecha' => now()->format('Y-m-d'), 'venta_id' => $movimiento->venta->id]) }}"
                                                        class="dropdown-item movement-action-item movement-action-return">
-                                                        <i class="fas fa-rotate-left"></i>
+                                                        <i data-lucide="rotate-ccw" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                                         <span>Registrar devolución</span>
                                                     </a>
                                                 </li>
@@ -575,7 +517,7 @@ Movimientos
                                                         <input type="hidden" name="metodo_pago" value="">
                                                         <input type="hidden" name="motivo" value="">
                                                         <button type="submit" class="dropdown-item movement-action-item movement-action-edit">
-                                                            <i class="fas fa-pen"></i>
+                                                            <i data-lucide="pencil" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                                             <span>Corregir método de pago</span>
                                                         </button>
                                                     </form>
@@ -587,7 +529,7 @@ Movimientos
                                                         @csrf
                                                         <input type="hidden" name="motivo" value="">
                                                         <button type="submit" class="dropdown-item movement-action-item movement-action-annul">
-                                                            <i class="fas fa-ban"></i>
+                                                            <i data-lucide="ban" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                                             <span>Anular venta</span>
                                                         </button>
                                                     </form>
@@ -598,11 +540,11 @@ Movimientos
                                 </div>
                                 <div class="movement-row-actions d-flex d-lg-none">
                                     <button type="button" class="btn-soft btn-soft-primary btn-soft-icon btn-sm js-open-movement-detail" title="Ver detalle" aria-label="Ver detalle">
-                                        <i class="fas fa-eye"></i>
+                                        <i data-lucide="eye" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                     </button>
                                     @if(auth()->user()->esAdmin() && $movimiento->referencia_tipo === 'venta' && $movimiento->venta?->activo && $movimiento->venta?->estado !== 'anulada')
                                         <a href="{{ route('movimientos.index', ['tipo' => 'devoluciones', 'rango' => 'diario', 'fecha' => now()->format('Y-m-d'), 'venta_id' => $movimiento->venta->id]) }}" class="btn-soft btn-soft-success btn-soft-icon btn-sm" title="Registrar devolución" aria-label="Registrar devolución">
-                                            <i class="fas fa-rotate-left"></i>
+                                            <i data-lucide="rotate-ccw" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                         </a>
                                     @endif
                                     @if(auth()->user()->esAdmin() && $movimiento->referencia_tipo === 'venta' && $movimiento->estado === 'pagado' && $movimiento->venta?->activo && $movimiento->venta?->estado === 'pagado')
@@ -616,7 +558,7 @@ Movimientos
                                             <input type="hidden" name="metodo_pago" value="">
                                             <input type="hidden" name="motivo" value="">
                                             <button type="submit" class="btn-soft btn-soft-warning btn-soft-icon btn-sm" title="Corregir método de pago" aria-label="Corregir método de pago">
-                                                <i class="fas fa-pen"></i>
+                                                <i data-lucide="pencil" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                             </button>
                                         </form>
                                     @endif
@@ -625,7 +567,7 @@ Movimientos
                                             @csrf
                                             <input type="hidden" name="motivo" value="">
                                             <button type="submit" class="btn-soft btn-soft-danger btn-soft-icon btn-sm" title="Anular venta y reponer stock" aria-label="Anular venta">
-                                                <i class="fas fa-ban"></i>
+                                                <i data-lucide="ban" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                             </button>
                                         </form>
                                     @endif
@@ -652,7 +594,7 @@ Movimientos
             @endif
             @else
             <div class="cash-table-scroll-hint">
-                <i class="fas fa-arrows-left-right"></i>
+                <i data-lucide="arrow-up-down" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                 Desliza para ver todos los datos del cierre
             </div>
             <div class="table-responsive caja-cierres-scroll" id="cajaCierresScroll">
@@ -737,21 +679,21 @@ Movimientos
                                             @if($caja->usuario_id === auth()->id())
                                             <button type="button" class="btn-soft btn-soft-danger btn-sm"
                                                 data-bs-toggle="modal" data-bs-target="#modalCerrarCaja">
-                                                <i class="fas fa-lock"></i> Cerrar
+                                                <i data-lucide="lock" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Cerrar
                                             </button>
                                             @endif
                                             <button type="button" class="btn-soft btn-soft-success btn-sm caja-operacion-btn"
                                                 data-caja="{{ $caja->id }}" data-tipo="refuerzo" data-bs-toggle="modal" data-bs-target="#modalOperacionCaja">
-                                                <i class="fas fa-plus"></i> Refuerzo
+                                                <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Refuerzo
                                             </button>
                                             <button type="button" class="btn-soft btn-soft-warning btn-sm caja-operacion-btn"
                                                 data-caja="{{ $caja->id }}" data-tipo="retiro" data-bs-toggle="modal" data-bs-target="#modalOperacionCaja">
-                                                <i class="fas fa-minus"></i> Retiro
+                                                <i data-lucide="minus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Retiro
                                             </button>
                                         @elseif($caja->estado === 'pendiente_cierre')
                                             <button type="button" class="btn-soft btn-soft-primary btn-sm"
                                                 data-bs-toggle="modal" data-bs-target="#modalRevisionCaja{{ $caja->id }}">
-                                                <i class="fas fa-scale-balanced"></i> Revisar cierre
+                                                <i data-lucide="calculator" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Revisar cierre
                                             </button>
                                         @endif
                                     </div>
@@ -793,10 +735,10 @@ Movimientos
     $mediosDigitales = collect(\App\Models\Caja::mediosConciliables())->except('efectivo');
 @endphp
 <div class="modal fade" id="modalPagosDigitalesCaja{{ $cajaDetalle->id }}" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable"><div class="modal-content">
         <div class="modal-header">
             <div>
-                <h5 class="modal-title"><i class="fas fa-wallet"></i> Pagos digitales · {{ $cajaDetalle->usuario?->nombre }}</h5>
+                <h5 class="modal-title"><i data-lucide="wallet" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Pagos digitales · {{ $cajaDetalle->usuario?->nombre }}</h5>
                 <small class="text-muted">Caja #{{ $cajaDetalle->id }} · {{ $cajaDetalle->abierta_en->format('d/m/Y H:i') }} · {{ $cajaDetalle->estado === 'abierta' ? 'En curso' : ($cajaDetalle->estado === 'pendiente_cierre' ? 'Por aprobar' : 'Cerrada') }}</small>
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -845,10 +787,10 @@ Movimientos
 
 @if($cajaDetalle->estado === 'pendiente_cierre')
 <div class="modal fade" id="modalRevisionCaja{{ $cajaDetalle->id }}" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable"><div class="modal-content">
         <div class="modal-header">
             <div>
-                <h5 class="modal-title"><i class="fas fa-scale-balanced"></i> Revisar cierre · {{ $cajaDetalle->usuario?->nombre }}</h5>
+                <h5 class="modal-title"><i data-lucide="calculator" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Revisar cierre · {{ $cajaDetalle->usuario?->nombre }}</h5>
                 <small class="text-muted">Compara lo esperado con lo declarado antes de aprobar o devolver.</small>
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -874,8 +816,8 @@ Movimientos
         @if($cajaDetalle->observaciones)<div class="cash-explanation mt-3"><strong>Observación:</strong> {{ $cajaDetalle->observaciones }}</div>@endif
         </div>
         <div class="modal-footer">
-            <form method="POST" action="{{ route('cajas.reabrir', $cajaDetalle) }}">@csrf<button class="btn-soft btn-soft-warning" type="submit"><i class="fas fa-rotate-left"></i> Devolver</button></form>
-            <form method="POST" action="{{ route('cajas.aprobar', $cajaDetalle) }}">@csrf<button class="btn-soft btn-soft-success" type="submit"><i class="fas fa-check"></i> Aprobar cierre</button></form>
+            <form method="POST" action="{{ route('cajas.reabrir', $cajaDetalle) }}">@csrf<button class="btn-soft btn-soft-warning" type="submit"><i data-lucide="rotate-ccw" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Devolver</button></form>
+            <form method="POST" action="{{ route('cajas.aprobar', $cajaDetalle) }}">@csrf<button class="btn-soft btn-soft-success" type="submit"><i data-lucide="check" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Aprobar cierre</button></form>
         </div>
     </div></div>
 </div>
@@ -887,7 +829,7 @@ Movimientos
         <form method="POST" action="{{ route('cajas.abrir') }}" class="modal-content">
             @csrf
             <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-cash-register"></i> Abrir o asignar caja</h5>
+                <h5 class="modal-title"><i data-lucide="calculator" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Abrir o asignar caja</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
@@ -921,7 +863,7 @@ Movimientos
             <div class="modal-footer">
                 <button type="button" class="btn-soft btn-soft-info" data-bs-dismiss="modal">Cancelar</button>
                 <button type="submit" class="btn-soft btn-soft-success" id="btnAbrirAsignarCaja">
-                    <i class="fas fa-lock-open"></i> <span>Abrir caja</span>
+                    <i data-lucide="key-round" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> <span>Abrir caja</span>
                 </button>
             </div>
         </form>
@@ -935,7 +877,7 @@ Movimientos
         <form method="POST" action="{{ route('cajas.solicitar-cierre', $cajaAbierta) }}" class="modal-content">
             @csrf
             <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-lock"></i> {{ auth()->user()->esAdmin() ? 'Cerrar caja' : 'Solicitar cierre de caja' }}</h5>
+                <h5 class="modal-title"><i data-lucide="lock" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> {{ auth()->user()->esAdmin() ? 'Cerrar caja' : 'Solicitar cierre de caja' }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
@@ -961,7 +903,7 @@ Movimientos
                     @foreach(\App\Models\Caja::mediosConciliables() as $medio => $etiqueta)
                     <label class="cash-method-field">
                         <span>
-                            <i class="fas {{ $medio === 'efectivo' ? 'fa-money-bill-wave' : ($medio === 'tarjeta' ? 'fa-credit-card' : 'fa-mobile-screen-button') }}"></i>
+                            <x-ui.icon :name="$medio === 'efectivo' ? 'banknote' : ($medio === 'tarjeta' ? 'credit-card' : 'smartphone')" size="15" />
                             {{ $etiqueta }}
                             @if(auth()->user()->esAdmin())
                                 <small class="ms-auto">Sistema: S/ {{ number_format($conciliacionActual[$medio]['esperado'] ?? 0, 2) }}</small>
@@ -991,7 +933,7 @@ Movimientos
             <div class="modal-footer">
                 <button type="button" class="btn-soft btn-soft-info" data-bs-dismiss="modal">Cancelar</button>
                 <button type="submit" class="btn-soft btn-soft-warning">
-                    <i class="fas {{ auth()->user()->esAdmin() ? 'fa-lock' : 'fa-paper-plane' }}"></i>
+                    <x-ui.icon :name="auth()->user()->esAdmin() ? 'lock' : 'send'" size="15" />
                     {{ auth()->user()->esAdmin() ? 'Confirmar cierre' : 'Enviar conteo' }}
                 </button>
             </div>
@@ -1008,7 +950,7 @@ Movimientos
             <input type="hidden" name="tipo" id="operacionCajaTipo">
             <div class="modal-header">
                 <h5 class="modal-title" id="operacionCajaTitulo">
-                    <i class="fas fa-money-bill-transfer"></i> Movimiento de caja
+                    <i data-lucide="coins" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Movimiento de caja
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
@@ -1059,18 +1001,7 @@ Movimientos
 @endsection
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/movimientos.css') }}?v={{ filemtime(public_path('css/movimientos.css')) }}">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/plugins/monthSelect/style.css">
-<link rel="stylesheet" href="{{ asset('css/calendar-theme.css') }}?v={{ filemtime(public_path('css/calendar-theme.css')) }}">
-<style>
-.range-selected{
-    background:#16a34a !important;
-    color:white !important;
-    border-radius:50% !important;
-}
-</style>
-
 @endpush
 
 @push('scripts')
@@ -1163,8 +1094,8 @@ document.addEventListener('click', event => {
     form.action = `/cajas/${cajaId}/operaciones`;
 
     document.getElementById('operacionCajaTitulo').innerHTML = tipo === 'refuerzo'
-        ? '<i class="fas fa-plus-circle"></i> Reforzar caja'
-        : '<i class="fas fa-minus-circle"></i> Retirar efectivo';
+        ? '<i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Reforzar caja'
+        : '<i data-lucide="minus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Retirar efectivo';
     document.getElementById('operacionCajaAyuda').textContent = tipo === 'refuerzo'
         ? 'El dinero agregado aumentará el efectivo esperado. Registra su procedencia.'
         : 'El dinero retirado disminuirá el efectivo esperado. Registra su destino.';
@@ -1174,8 +1105,6 @@ document.addEventListener('click', event => {
 });
 </script>
 @endif
-<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/plugins/monthSelect/index.js"></script>
 
 <script>

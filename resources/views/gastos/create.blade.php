@@ -1,15 +1,13 @@
 @extends('layouts.app')
 @push('styles')
     <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    <!-- CSS personalizado para productos -->
+        <!-- Font Awesome -->
+        <!-- CSS personalizado para productos -->
 @endpush
 {{-- BOTÓN ATRÁS (opcional) --}}
 @section('header-back')
 <button class="btn-header-back" onclick="history.back()">
-    <i class="fas fa-chevron-left"></i>
+    <i data-lucide="chevron-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
 </button>
 @endsection
 
@@ -28,7 +26,7 @@ Nuevo Gasto
     <div class="card ui-card container-card my-4 mx-auto" style="max-width: 900px;">
         <div class="card-header text-center pt-4">
             <h4 class="mb-0 fw-semibold">
-                <i class="fas fa-money-bill-wave me-2 text-primary"></i>
+                <i data-lucide="banknote" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>
                 Registrar Gasto
             </h4>
         </div>
@@ -77,7 +75,7 @@ Nuevo Gasto
                 </div>
 
                 <button type="submit" class="btn-soft btn-soft-success px-4">
-                    <i class="fas fa-save"></i> Registrar gasto
+                    <i data-lucide="save" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Registrar gasto
                 </button>
                 <a href="{{ route('gastos.index') }}" class="btn-soft btn-soft-info">Cancelar</a>
             </form>

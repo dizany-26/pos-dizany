@@ -97,7 +97,7 @@ public function registrarVenta(Request $request)
             'pagos.*.metodo_pago' => 'required_with:pagos|in:efectivo,tarjeta,transferencia,plin,yape,otro',
             'pagos.*.monto'    => 'required_with:pagos|numeric|min:0.01',
             'pagos.*.efectivo_recibido' => 'nullable|numeric|min:0',
-            'formato'          => 'nullable|in:a4,ticket,ticket_80,ticket_58',
+            'formato'          => 'nullable|in:a4,ticket,ticket_80,ticket_58,ticket_50',
             'credit_due_date'  => 'nullable|date|after_or_equal:fecha',
             'pedido_catalogo_id' => 'nullable|integer|exists:pedidos_catalogo,id',
             'request_key'      => 'required|string|max:100',
@@ -800,7 +800,7 @@ $pdf = Pdf::setOptions([
 
     private function saleSuccessResponse(Venta $venta, bool $pedidoCatalogoAtendido = false, bool $recovered = false)
     {
-        $venta->loadMissing('pagos');
+        $venta->loadMissing(['pagos', 'cliente']);
         $pdfUrl = $this->comprobanteUrl($venta);
         $archivo = $pdfUrl ? basename((string) parse_url($pdfUrl, PHP_URL_PATH)) : null;
 
@@ -809,8 +809,14 @@ $pdf = Pdf::setOptions([
             'message' => 'Venta registrada correctamente.',
             'serie' => $venta->serie,
             'correlativo' => str_pad((string) $venta->correlativo, 6, '0', STR_PAD_LEFT),
+            'total' => (float) $venta->total,
+            'cliente_nombre' => $venta->cliente?->nombre ?? 'Público General',
+            'cliente_telefono' => (string) ($venta->cliente?->telefono ?? ''),
             'pdf_url' => $pdfUrl,
             'nombre_archivo' => $archivo,
+            'comprobante_a4_url' => route('ventas.comprobante', ['venta' => $venta->id, 'formato' => 'a4'], false),
+            'comprobante_ticket_80_url' => route('ventas.comprobante', ['venta' => $venta->id, 'formato' => 'ticket_80'], false),
+            'comprobante_ticket_50_url' => route('ventas.comprobante', ['venta' => $venta->id, 'formato' => 'ticket_50'], false),
             'estado' => $venta->estado,
             'saldo' => (float) $venta->saldo,
             'monto_pagado' => (float) $venta->pagos->sum('monto'),
@@ -818,6 +824,173 @@ $pdf = Pdf::setOptions([
             'vuelto' => (float) ($venta->vuelto ?? 0),
             'pedido_catalogo_atendido' => $pedidoCatalogoAtendido,
             'recovered' => $recovered,
+        ]);
+    }
+
+    private function normalizeComprobanteFormato(?string $formato): string
+    {
+        return match (strtolower((string) $formato)) {
+            'ticket', 'ticket_80' => 'ticket_80',
+            'ticket_58' => 'ticket_58',
+            'ticket_50' => 'ticket_50',
+            default => 'a4',
+        };
+    }
+
+    private function comprobanteSuffix(string $formato): string
+    {
+        return match ($formato) {
+            'ticket_50' => 'Ticket50',
+            'ticket_58' => 'Ticket58',
+            'ticket_80' => 'Ticket80',
+            default => 'A4',
+        };
+    }
+
+    private function formatNombrePdfSalida(string $baseFilename, string $formato): string
+    {
+        $sufijo = $this->comprobanteSuffix($formato);
+
+        return preg_replace('/\.pdf$/i', "-{$sufijo}.pdf", $baseFilename) ?: "{$baseFilename}-{$sufijo}.pdf";
+    }
+
+    /**
+     * @return array{widthMm: int, paperWidth: float, lineHeight: int, baseHeight: int, infoWrapChars: int, nameWrapChars: int}
+     */
+    private function ticketPaperMetrics(string $formato): array
+    {
+        return match ($formato) {
+            'ticket_50' => [
+                'widthMm' => 50,
+                'paperWidth' => 141.73,
+                'lineHeight' => 30,
+                'baseHeight' => 445,
+                'infoWrapChars' => 26,
+                'nameWrapChars' => 22,
+            ],
+            'ticket_58' => [
+                'widthMm' => 58,
+                'paperWidth' => 164.41,
+                'lineHeight' => 26,
+                'baseHeight' => 377,
+                'infoWrapChars' => 34,
+                'nameWrapChars' => 30,
+            ],
+            default => [
+                'widthMm' => 80,
+                'paperWidth' => 226.77,
+                'lineHeight' => 28,
+                'baseHeight' => 426,
+                'infoWrapChars' => 48,
+                'nameWrapChars' => 42,
+            ],
+        };
+    }
+
+    private function renderComprobantePdf(Venta $venta, ?Configuracion $config, string $formato = 'a4'): array
+    {
+        $formato = $this->normalizeComprobanteFormato($formato);
+        $tipo = (string) ($venta->tipo_comprobante ?: 'boleta');
+        $serie = (string) ($venta->serie ?? '');
+        $correlativo = (string) ($venta->correlativo ?? '');
+        $esTicket = $formato !== 'a4';
+        $vista = $esTicket ? "comprobantes.{$tipo}_ticket" : "comprobantes.{$tipo}_a4";
+
+        if (! view()->exists($vista)) {
+            throw new \Exception("La vista [$vista] no existe.");
+        }
+
+        $venta->loadMissing(['cliente', 'usuario', 'detalleVentas.producto', 'pagos']);
+        $cliente = $venta->cliente;
+        $logoBase64 = null;
+        if ($config && $config->logo && file_exists(public_path($config->logo))) {
+            $path = public_path($config->logo);
+            $logoBase64 = 'data:image/' . pathinfo($path, PATHINFO_EXTENSION) . ';base64,' . base64_encode(file_get_contents($path));
+        }
+        $metrics = $esTicket ? $this->ticketPaperMetrics($formato) : null;
+
+        $sunatSetting = SunatSetting::current();
+        $tipoSunat = $tipo === 'factura' ? '01' : ($tipo === 'boleta' ? '03' : '00');
+        $documentoCliente = $cliente?->ruc ?: ($cliente?->dni ?: '');
+        $tipoDocumentoCliente = $cliente?->ruc ? '6' : ($cliente?->dni ? '1' : '0');
+        $qrData = implode('|', [
+            $sunatSetting->fiscal_ruc ?: ($config->ruc ?? ''),
+            $tipoSunat,
+            $serie,
+            $correlativo,
+            number_format($venta->igv, 2, '.', ''),
+            number_format($venta->total, 2, '.', ''),
+            $venta->fecha->format('Y-m-d'),
+            $tipoDocumentoCliente,
+            $documentoCliente,
+        ]);
+
+        $qr = base64_encode(
+            QrCode::format('svg')
+                ->size(120)
+                ->generate($qrData)
+        );
+
+        $pdf = Pdf::setOptions([
+            'isRemoteEnabled'  => true,
+            'dpi'              => 96,
+            'defaultMediaType' => 'screen',
+        ])->loadView($vista, [
+            'venta'       => $venta,
+            'config'      => $config,
+            'qr'          => $qr,
+            'logoBase64'  => $logoBase64,
+            'subtotal'    => $venta->op_gravadas + $venta->op_exoneradas + $venta->op_inafectas + $venta->op_nrus,
+            'igv'         => $venta->igv,
+            'total'       => $venta->total,
+            'ticketWidth' => $metrics ? $metrics['widthMm'] : 80,
+        ]);
+
+        if ($metrics !== null) {
+            $additionalLines = $venta->informacion_adicional
+                ? max(1, (int) ceil(mb_strlen($venta->informacion_adicional) / $metrics['infoWrapChars']))
+                : 0;
+            $wrappedProductLines = $venta->detalleVentas->sum(function ($detalle) use ($metrics) {
+                $len = mb_strlen((string) ($detalle->producto?->nombre ?? 'Producto'));
+
+                return max(0, (int) ceil($len / $metrics['nameWrapChars']) - 1);
+            });
+            $clientWrapLines = max(0, (int) ceil(mb_strlen((string) ($cliente?->nombre ?? '')) / $metrics['nameWrapChars']) - 1);
+            $alto = $metrics['baseHeight']
+                + count($venta->detalleVentas) * $metrics['lineHeight']
+                + $wrappedProductLines * 10
+                + $clientWrapLines * 9
+                + $venta->detalleVentas->filter(fn ($detalle) => (float) $detalle->descuento_monto > 0)->count() * 10
+                + $additionalLines * ($metrics['widthMm'] <= 58 ? 10 : 9)
+                + ($additionalLines > 0 ? 12 : 0)
+                + ($venta->credit_due_date ? 12 : 0)
+                + max(0, $venta->pagos->count() - 1) * 11
+                + ($venta->efectivo_recibido !== null ? 18 : 0);
+            $pdf->setPaper([0, 0, $metrics['paperWidth'], $alto]);
+        } else {
+            $pdf->setPaper('A4');
+        }
+
+        $filename = "{$serie}-" . str_pad($correlativo, 6, '0', STR_PAD_LEFT) . '.pdf';
+
+        return [
+            'pdf' => $pdf,
+            'filename' => $filename,
+        ];
+    }
+
+    public function descargarPorFormato(Request $request, Venta $venta)
+    {
+        $formato = $this->normalizeComprobanteFormato((string) $request->query('formato', 'a4'));
+
+        $config = Configuracion::first();
+        ['pdf' => $pdf, 'filename' => $baseFilename] = $this->renderComprobantePdf($venta, $config, $formato);
+        $nombreSalida = $this->formatNombrePdfSalida($baseFilename, $formato);
+        $disposition = $request->boolean('download') ? 'attachment' : 'inline';
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "{$disposition}; filename=\"{$nombreSalida}\"",
         ]);
     }
 

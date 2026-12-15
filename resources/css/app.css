@@ -1,2 +1,7 @@
 @import "bootstrap/dist/css/bootstrap.min.css";
-@import "./estilos_vista.css";
+@import "./ui/design-system.css";
+@import "./ui/shadcn-primitives.css";
+@import "./ui/magic-effects.css";
+@import "./ui/components.css";
+@import "./shell.css";
+@import "./pos-modules.css";

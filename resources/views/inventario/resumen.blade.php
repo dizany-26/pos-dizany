@@ -1,13 +1,10 @@
 @extends('layouts.app')
 
-@push('styles')
-<link href="{{ asset('css/resumen.css') }}?v={{ filemtime(public_path('css/resumen.css')) }}" rel="stylesheet" />
-@endpush
 
 {{-- BOTÓN ATRÁS --}}
 @section('header-back')
 <button class="btn-header-back" onclick="history.back()">
-    <i class="fas fa-arrow-left"></i>
+    <i data-lucide="arrow-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
 </button>
 @endsection
 
@@ -27,156 +24,87 @@ Resumen de Inventario
             <p>Alertas de stock, vencimientos y valorización actual del almacén.</p>
         </div>
         <div class="summary-actions">
-            <a href="{{ route('inventario.lotes') }}" class="btn-soft btn-soft-info"><i class="fas fa-layer-group"></i> Lotes registrados</a>
-            <a href="{{ route('inventario.lote') }}" class="btn-soft btn-soft-success"><i class="fas fa-plus"></i> Nuevo ingreso</a>
+            <a href="{{ route('inventario.lotes') }}" class="btn-soft btn-soft-info"><i data-lucide="layers" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Lotes registrados</a>
+            <a href="{{ route('inventario.lote') }}" class="btn-soft btn-soft-success"><i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Nuevo ingreso</a>
         </div>
     </div>
 
-    {{-- DASHBOARD CARDS --}}
+    {{-- DASHBOARD CARDS HOMOLOGADAS --}}
     <div class="row g-3 mb-4 align-items-stretch">
-
-        {{-- Sin stock --}}
-        <div class="col-12 col-md">
-            <div class="card border-0 shadow-sm rounded-4 dashboard-card summary-metric metric-danger h-100 position-relative overflow-hidden">
-                <div class="card-body py-3 px-4 d-flex flex-column justify-content-between">
-
-                    <!-- Línea 1 -->
-                    <div class="small opacity-75 fw-semibold">
-                        Productos sin stock
-                    </div>
-
-                    <!-- Línea 2 -->
-                    <div class="fs-2 fw-bold counter"
-                        data-target="{{ $productosSinStock }}">
-                        0
-                    </div>
-
+        <div class="col-6 col-xl-2">
+            <div class="ds-kpi h-100" data-tone="danger">
+                <div class="ds-kpi-top">
+                    <span class="ds-kpi-label">Productos sin stock</span>
+                    <span class="ds-kpi-icon" aria-hidden="true"><x-ui.icon name="x-circle" size="18" /></span>
                 </div>
-
-                <!-- Línea 3 (icono decorativo) -->
-                <i class="fa-solid fa-circle-xmark card-icon"></i>
-
+                <div class="ds-kpi-value counter" data-target="{{ $productosSinStock }}">0</div>
+                <div class="ds-kpi-meta">Requieren reposición</div>
             </div>
         </div>
 
-        {{-- Stock bajo --}}
-        <div class="col-12 col-md">
-            <div class="card border-0 shadow-sm rounded-4 dashboard-card summary-metric metric-warning h-100 position-relative overflow-hidden">
-                <div class="card-body py-3 px-4 d-flex flex-column justify-content-between">
-
-                    <!-- Línea 1 -->
-                    <div class="small fw-semibold">
-                        Stock bajo
-                    </div>
-
-                    <!-- Línea 2 -->
-                    <div class="fs-2 fw-bold counter"
-                        data-target="{{ $productosStockBajo->count() }}">
-                        0
-                    </div>
-
+        <div class="col-6 col-xl-2">
+            <div class="ds-kpi h-100" data-tone="warning">
+                <div class="ds-kpi-top">
+                    <span class="ds-kpi-label">Stock bajo</span>
+                    <span class="ds-kpi-icon" aria-hidden="true"><x-ui.icon name="triangle-alert" size="18" /></span>
                 </div>
-
-                <!-- Icono decorativo -->
-                <i class="fa-solid fa-triangle-exclamation card-icon"></i>
-
+                <div class="ds-kpi-value counter" data-target="{{ $productosStockBajo->count() }}">0</div>
+                <div class="ds-kpi-meta">En umbral mínimo</div>
             </div>
         </div>
 
-        {{-- Por vencer --}}
-        <div class="col-12 col-md">
-            <div class="card border-0 shadow-sm rounded-4 dashboard-card summary-metric metric-info h-100 position-relative overflow-hidden">
-                <div class="card-body py-3 px-4 d-flex flex-column justify-content-between">
-
-                    <!-- Línea 1 -->
-                    <div class="small opacity-75 fw-semibold">
-                        Lotes por vencer
-                    </div>
-
-                    <!-- Línea 2 -->
-                    <div class="fs-2 fw-bold counter"
-                        data-target="{{ $lotesPorVencer->count() }}">
-                        0
-                    </div>
-
+        <div class="col-6 col-xl-2">
+            <div class="ds-kpi h-100" data-tone="info">
+                <div class="ds-kpi-top">
+                    <span class="ds-kpi-label">Lotes por vencer</span>
+                    <span class="ds-kpi-icon" aria-hidden="true"><x-ui.icon name="calendar" size="18" /></span>
                 </div>
-
-                <!-- Icono decorativo -->
-                <i class="fa-solid fa-calendar-days card-icon"></i>
-
+                <div class="ds-kpi-value counter" data-target="{{ $lotesPorVencer->count() }}">0</div>
+                <div class="ds-kpi-meta">Próximos 30 días</div>
             </div>
         </div>
 
-        {{-- Total unidades --}}
-        <div class="col-12 col-md">
-            <div class="card border-0 shadow-sm rounded-4 dashboard-card summary-metric metric-success h-100 position-relative overflow-hidden">
-                <div class="card-body py-3 px-4 d-flex flex-column justify-content-between">
-
-                    <!-- Línea 1 -->
-                    <div class="small opacity-75 fw-semibold">
-                        Total unidades
-                    </div>
-
-                    <!-- Línea 2 -->
-                    <div class="fs-2 fw-bold counter"
-                        data-target="{{ $totalUnidades }}">
-                        0
-                    </div>
-
+        <div class="col-6 col-xl-2">
+            <div class="ds-kpi h-100" data-tone="success">
+                <div class="ds-kpi-top">
+                    <span class="ds-kpi-label">Total unidades</span>
+                    <span class="ds-kpi-icon" aria-hidden="true"><x-ui.icon name="package" size="18" /></span>
                 </div>
-
-                <!-- Icono decorativo -->
-                <i class="fa-solid fa-box-open card-icon"></i>
-
+                <div class="ds-kpi-value counter" data-target="{{ $totalUnidades }}">0</div>
+                <div class="ds-kpi-meta">Stock en almacén</div>
             </div>
         </div>
 
         {{-- Tarjeta financiera --}}
-        <div class="col-12 col-md-5">
-            <div class="card border-0 shadow-sm rounded-4 finance-summary-card h-100">
-                <div class="card-body py-3 px-4">
-
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="small opacity-75 mb-1">
-                                Inversión total
-                            </div>
-                            <div class="fs-4 fw-bold counter-money"
-                                 data-target="{{ $inversion }}">
-                                S/ 0
-                            </div>
-                        </div>
-
-                        <div style="width:70px;height:70px;">
-                            <canvas id="miniFinanceChart"></canvas>
-                        </div>
+        <div class="col-12 col-xl-4">
+            <div class="ds-kpi finance-summary-card h-100">
+                <div class="finance-summary-top">
+                    <div class="finance-summary-primary">
+                        <span class="ds-kpi-label">Inversión total</span>
+                        <div class="ds-kpi-value counter-money" data-target="{{ $inversion }}">S/ 0</div>
                     </div>
-
-                    <div class="d-flex justify-content-between mt-3 small">
-                        <div>
-                            <div class="opacity-75">Venta</div>
-                            <div class="fw-semibold">
-                                S/ {{ number_format($valorVenta, 2) }}
-                            </div>
-                        </div>
-
-                        <div>
-                            <div class="opacity-75">Margen</div>
-                            <div class="fw-semibold 
-                                {{ $margenPotencial >= 0 ? 'text-success' : 'text-danger' }}">
-                                S/ {{ number_format($margenPotencial, 2) }}
-                            </div>
-                        </div>
-
-                        <div>
-                            <div class="opacity-75">Rentabilidad</div>
-                            <div class="fw-semibold 
-                                {{ $porcentajeRentabilidad >= 0 ? 'text-success' : 'text-danger' }}">
-                                {{ number_format($porcentajeRentabilidad, 1) }}%
-                            </div>
-                        </div>
+                    <div class="finance-mini-chart" aria-hidden="true">
+                        <canvas id="miniFinanceChart"></canvas>
                     </div>
+                </div>
 
+                <div class="finance-summary-metrics">
+                    <div class="finance-metric-item">
+                        <small>Venta</small>
+                        <strong>S/ {{ number_format($valorVenta, 2) }}</strong>
+                    </div>
+                    <div class="finance-metric-item">
+                        <small>Margen</small>
+                        <strong class="{{ $margenPotencial >= 0 ? 'text-success' : 'text-danger' }}">
+                            S/ {{ number_format($margenPotencial, 2) }}
+                        </strong>
+                    </div>
+                    <div class="finance-metric-item">
+                        <small>Rentabilidad</small>
+                        <strong class="{{ $porcentajeRentabilidad >= 0 ? 'text-success' : 'text-danger' }}">
+                            {{ number_format($porcentajeRentabilidad, 1) }}%
+                        </strong>
+                    </div>
                 </div>
             </div>
         </div>
@@ -189,20 +117,20 @@ Resumen de Inventario
         <div class="col-md-6">
             <div class="card shadow-sm rounded-4 border-0 h-100 summary-table-card">
                 <div class="card-header fw-bold border-0 d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-triangle-exclamation text-warning me-2"></i>Productos críticos</span>
+                    <span><i data-lucide="triangle-alert" width="15" height="15" stroke-width="1.85" class="text-warning me-2 dz-icon"></i>Productos críticos</span>
                     <div class="summary-critical-controls" aria-label="Filtrar productos críticos">
                         <button type="button" class="summary-critical-filter is-danger" data-critical-filter="sin-stock" aria-pressed="false">
-                            <i class="fas fa-circle-xmark"></i> Sin stock
+                            <i data-lucide="x-circle" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Sin stock
                         </button>
                         <button type="button" class="summary-critical-filter is-warning" data-critical-filter="stock-bajo" aria-pressed="false">
-                            <i class="fas fa-triangle-exclamation"></i> Stock bajo
+                            <i data-lucide="triangle-alert" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Stock bajo
                         </button>
                         <span class="summary-count" id="critical-products-count">{{ $productosCriticos->count() }}</span>
                     </div>
                 </div>
-                <div class="card-body table-responsive summary-table-scroll">
+                <div class="card-body p-0 table-responsive summary-table-scroll">
                     <table class="table table-hover align-middle mb-0 ui-table text-nowrap">
-                        <thead class="table-light">
+                        <thead>
                             <tr>
                                 <th>Producto</th>
                                 <th>Stock</th>
@@ -229,10 +157,10 @@ Resumen de Inventario
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="3" class="summary-empty"><i class="fas fa-circle-check"></i><span>Todo el inventario tiene stock suficiente.</span></td></tr>
+                                <tr><td colspan="3" class="summary-empty"><i data-lucide="check-circle-2" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Todo el inventario tiene stock suficiente.</span></td></tr>
                             @endforelse
                             <tr id="critical-products-empty" class="d-none">
-                                <td colspan="3" class="summary-empty"><i class="fas fa-filter-circle-xmark"></i><span>No hay productos para este filtro.</span></td>
+                                <td colspan="3" class="summary-empty"><i data-lucide="rotate-ccw" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>No hay productos para este filtro.</span></td>
                             </tr>
                         </tbody>
                     </table>
@@ -243,12 +171,12 @@ Resumen de Inventario
         <div class="col-md-6">
             <div class="card shadow-sm rounded-4 border-0 h-100 summary-table-card">
                 <div class="card-header fw-bold border-0 d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-calendar-days text-info me-2"></i>Lotes próximos a vencer</span>
+                    <span><i data-lucide="calendar" width="15" height="15" stroke-width="1.85" class="text-info me-2 dz-icon"></i>Lotes próximos a vencer</span>
                     <span class="summary-count">{{ $lotesPorVencer->count() }}</span>
                 </div>
-                <div class="card-body table-responsive summary-table-scroll">
+                <div class="card-body p-0 table-responsive summary-table-scroll">
                     <table class="table table-hover align-middle mb-0 ui-table text-nowrap">
-                        <thead class="table-light">
+                        <thead>
                             <tr>
                                 <th>Lote</th>
                                 <th>Producto</th>
@@ -260,7 +188,7 @@ Resumen de Inventario
                         <tbody>
                             @forelse($lotesPorVencer as $lote)
                                 @php
-                                    $dias = \Carbon\Carbon::now()->diffInDays($lote->fecha_vencimiento, false);
+                                    $dias = (int) floor(\Carbon\Carbon::today()->diffInDays(\Carbon\Carbon::parse($lote->fecha_vencimiento)->startOfDay(), false));
                                 @endphp
                                 <tr>
                                     <td data-label="Lote">
@@ -280,13 +208,21 @@ Resumen de Inventario
                                     </td>
 
                                     <td data-label="Días">
-                                        <span class="ui-badge ui-badge-danger">
-                                            {{ $dias }} días
-                                        </span>
+                                        @if($dias < 0)
+                                            <span class="ui-badge ui-badge-danger">Vencido</span>
+                                        @elseif($dias === 0)
+                                            <span class="ui-badge ui-badge-danger">Vence hoy</span>
+                                        @elseif($dias === 1)
+                                            <span class="ui-badge ui-badge-danger">1 día</span>
+                                        @else
+                                            <span class="ui-badge {{ $dias <= 10 ? 'ui-badge-danger' : 'ui-badge-warning' }}">
+                                                {{ $dias }} días
+                                            </span>
+                                        @endif
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="5" class="summary-empty"><i class="fas fa-shield-alt"></i><span>No hay lotes próximos a vencer.</span></td></tr>
+                                <tr><td colspan="5" class="summary-empty"><i data-lucide="shield-check" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>No hay lotes próximos a vencer.</span></td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -319,8 +255,8 @@ Resumen de Inventario
                             {{ max($margenPotencial, 0) }}
                         ],
                         backgroundColor: [
-                            '#0dcaf0',
-                            '#28a745'
+                            '#38bdf8',
+                            '#22c55e'
                         ],
                         borderWidth: 0
                     }]
@@ -331,7 +267,7 @@ Resumen de Inventario
                             display: false
                         }
                     },
-                    cutout: '70%',
+                    cutout: '72%',
                     responsive: true,
                     maintainAspectRatio: false
                 }

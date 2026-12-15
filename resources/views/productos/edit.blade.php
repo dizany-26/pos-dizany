@@ -1,15 +1,10 @@
 @extends('layouts.app')
 
-@push('styles')
-<link href="{{ asset('css/edit_productos.css') }}" rel="stylesheet" />
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<link href="{{ asset('css/crear_productos.css') }}?v={{ filemtime(public_path('css/crear_productos.css')) }}" rel="stylesheet" />
-@endpush
 
 {{-- BOTÓN ATRÁS --}}
 @section('header-back')
 <a class="btn-header-back" href="{{ route('productos.index') }}" aria-label="Volver a productos">
-    <i class="fas fa-arrow-left"></i>
+    <i data-lucide="arrow-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
 </a>
 @endsection
 
@@ -28,7 +23,7 @@ Editar Producto
 
     <div class="card-header text-center pt-4">
         <h4 class="mb-0 fw-semibold">
-            <i class="fas fa-box me-2 text-primary"></i> Editar Producto
+            <i data-lucide="box" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i> Editar Producto
         </h4>
     </div>
 
@@ -73,7 +68,7 @@ Editar Producto
                             id="btnEscanearCodigo"
                             title="Escanear código de barras"
                             aria-label="Escanear código de barras con cámara">
-                        <i class="fas fa-barcode"></i>
+                        <i data-lucide="barcode" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                     </button>
                 </div>
 
@@ -114,71 +109,75 @@ Editar Producto
             </div>
 
             {{-- ================= PRESENTACIONES ================= --}}
-            <div class="col-12 mt-4">
-                <div class="ui-section-title">
-                    <i class="fas fa-layer-group me-2 text-primary"></i>
-                    Presentaciones
+            <div class="col-12 mt-2">
+                <div class="ui-section-box">
+                    <div class="ui-section-title mb-2">
+                        <i data-lucide="layers" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>
+                        Presentaciones
+                    </div>
+
+                    <div class="d-flex flex-column gap-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" checked disabled>
+                            <label class="form-check-label">
+                                Unidad (siempre disponible)
+                            </label>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   name="usa_paquete"
+                                   id="chk_paquete"
+                                   {{ $producto->unidades_por_paquete ? 'checked' : '' }}>
+                            <label class="form-check-label" for="chk_paquete">Paquete</label>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   name="usa_caja"
+                                   id="chk_caja"
+                                   {{ ($producto->paquetes_por_caja || $producto->unidades_por_caja) ? 'checked' : '' }}>
+                            <label class="form-check-label" for="chk_caja">Caja</label>
+                        </div>
+                    </div>
+
+                    {{-- ================= CONVERSIONES ================= --}}
+                    <div class="row g-3 mt-2">
+
+                        <div class="col-md-4 {{ $producto->unidades_por_paquete ? '' : 'd-none' }}"
+                             id="grupo_unidades_paquete">
+                            <label class="form-label">Unidades por paquete</label>
+                            <input type="number"
+                                   name="unidades_por_paquete"
+                                   class="form-control ui-input"
+                                   min="1"
+                                   value="{{ old('unidades_por_paquete', $producto->unidades_por_paquete) }}">
+                        </div>
+
+                        <div class="col-md-4 {{ $producto->paquetes_por_caja ? '' : 'd-none' }}"
+                             id="grupo_paquetes_caja">
+                            <label class="form-label">Paquetes por caja</label>
+                            <input type="number"
+                                   name="paquetes_por_caja"
+                                   class="form-control ui-input"
+                                   min="1"
+                                   value="{{ old('paquetes_por_caja', $producto->paquetes_por_caja) }}">
+                        </div>
+
+                        <div class="col-md-4 {{ $producto->unidades_por_caja ? '' : 'd-none' }}"
+                             id="grupo_unidades_caja">
+                            <label class="form-label">Unidades por caja</label>
+                            <input type="number"
+                                   name="unidades_por_caja"
+                                   class="form-control ui-input"
+                                   min="1"
+                                   value="{{ old('unidades_por_caja', $producto->unidades_por_caja) }}">
+                        </div>
+
+                    </div>
                 </div>
-
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" checked disabled>
-                    <label class="form-check-label">
-                        Unidad (siempre disponible)
-                    </label>
-                </div>
-
-                <div class="form-check">
-                    <input class="form-check-input"
-                           type="checkbox"
-                           name="usa_paquete"
-                           id="chk_paquete"
-                           {{ $producto->unidades_por_paquete ? 'checked' : '' }}>
-                    <label class="form-check-label">Paquete</label>
-                </div>
-
-                <div class="form-check">
-                    <input class="form-check-input"
-                           type="checkbox"
-                           name="usa_caja"
-                           id="chk_caja"
-                           {{ ($producto->paquetes_por_caja || $producto->unidades_por_caja) ? 'checked' : '' }}>
-                    <label class="form-check-label">Caja</label>
-                </div>
-            </div>
-
-            {{-- ================= CONVERSIONES ================= --}}
-            <div class="row mt-2">
-
-                <div class="col-md-4 {{ $producto->unidades_por_paquete ? '' : 'd-none' }}"
-                     id="grupo_unidades_paquete">
-                    <label class="form-label">Unidades por paquete</label>
-                    <input type="number"
-                           name="unidades_por_paquete"
-                           class="form-control ui-input"
-                           min="1"
-                           value="{{ old('unidades_por_paquete', $producto->unidades_por_paquete) }}">
-                </div>
-
-                <div class="col-md-4 {{ $producto->paquetes_por_caja ? '' : 'd-none' }}"
-                     id="grupo_paquetes_caja">
-                    <label class="form-label">Paquetes por caja</label>
-                    <input type="number"
-                           name="paquetes_por_caja"
-                           class="form-control ui-input"
-                           min="1"
-                           value="{{ old('paquetes_por_caja', $producto->paquetes_por_caja) }}">
-                </div>
-
-                <div class="col-md-4 {{ $producto->unidades_por_caja ? '' : 'd-none' }}"
-                     id="grupo_unidades_caja">
-                    <label class="form-label">Unidades por caja</label>
-                    <input type="number"
-                           name="unidades_por_caja"
-                           class="form-control ui-input"
-                           min="1"
-                           value="{{ old('unidades_por_caja', $producto->unidades_por_caja) }}">
-                </div>
-
             </div>
 
             {{-- ================= VENCIMIENTO ================= --}}
@@ -203,7 +202,7 @@ Editar Producto
                             class="btn-soft btn-soft-primary btn-soft-icon"
                             data-bs-toggle="modal"
                             data-bs-target="#modalNuevaCategoria">
-                        <i class="fas fa-plus"></i>
+                        <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                     </button>
                 </label>
 
@@ -227,7 +226,7 @@ Editar Producto
                             class="btn-soft btn-soft-primary btn-soft-icon"
                             data-bs-toggle="modal"
                             data-bs-target="#modalNuevaMarca">
-                        <i class="fas fa-plus"></i>
+                        <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                     </button>
                 </label>
 
@@ -254,7 +253,7 @@ Editar Producto
                        accept="image/*">
 
                 <img id="preview_imagen"
-                     src="{{ $producto->imagen ? asset('uploads/productos/'.$producto->imagen) : '' }}"
+                     src="{{ $producto->imagenUrl() ?? '' }}"
                      class="ui-product-preview mt-2 {{ $producto->imagen ? '' : 'd-none' }}"
                      style="max-height:150px;">
             </div>
@@ -265,7 +264,7 @@ Editar Producto
                     <div class="catalog-images-current mb-2">
                         @foreach($producto->imagenesCatalogo as $imagenCatalogo)
                             <label class="catalog-image-current">
-                                <img src="{{ asset('uploads/productos/' . $imagenCatalogo->imagen) }}"
+                                <img src="{{ $producto->imagenUrl($imagenCatalogo->imagen) }}"
                                      alt="Imagen adicional de {{ $producto->nombre }}">
                                 <span>
                                     <input type="checkbox"
@@ -338,11 +337,11 @@ Editar Producto
 
                     <div class="barcode-camera-controls">
                         <label class="barcode-camera-select-wrap d-none" id="barcodeCameraSelectWrap">
-                            <span><i class="fas fa-camera-rotate"></i> Cámara</span>
+                            <span><i data-lucide="camera" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Cámara</span>
                             <select id="barcodeCameraSelect" class="form-select"></select>
                         </label>
                         <label class="barcode-zoom-control d-none" id="barcodeZoomControl">
-                            <span><i class="fas fa-search-plus"></i> Zoom <b id="barcodeZoomValue">1.0×</b></span>
+                            <span><i data-lucide="search" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Zoom <b id="barcodeZoomValue">1.0×</b></span>
                             <input type="range" id="barcodeZoomRange" min="1" max="3" step="0.1" value="1">
                         </label>
                     </div>
@@ -353,7 +352,7 @@ Editar Producto
                             id="btnBarcodeTorch"
                             title="Encender o apagar linterna"
                             aria-label="Encender o apagar linterna">
-                            <i class="fas fa-lightbulb"></i>
+                            <i data-lucide="zap" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Linterna</span>
                         </button>
 
@@ -362,7 +361,7 @@ Editar Producto
                             id="btnBarcodeZoom"
                             title="Activar modo macro"
                             aria-label="Activar modo macro">
-                            <i class="fas fa-search-plus"></i>
+                            <i data-lucide="search" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Código pequeño</span>
                         </button>
 
@@ -371,7 +370,7 @@ Editar Producto
                             id="btnBarcodePhoto"
                             title="Tomar una foto o elegir una imagen"
                             aria-label="Escanear código desde una fotografía">
-                            <i class="fas fa-camera"></i>
+                            <i data-lucide="camera" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Usar foto</span>
                         </button>
                         <input type="file" id="barcodePhotoInput" accept="image/*" capture="environment" hidden>
@@ -379,7 +378,7 @@ Editar Producto
 
                     <div class="barcode-fallback-actions d-none" id="barcodeFallbackActions">
                         <button type="button" class="btn-soft btn-soft-primary barcode-fallback-btn" id="btnEscanerExterno">
-                            <i class="fas fa-barcode"></i>
+                            <i data-lucide="barcode" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             Escanear con app externa
                         </button>
                     </div>
@@ -530,10 +529,9 @@ Editar Producto
 
             if (campo.value !== valorNormalizado) {
                 campo.value = valorNormalizado;
-            }
-
-            if (document.activeElement === campo && inicio !== null && fin !== null) {
-                campo.setSelectionRange(inicio, fin);
+                if (document.activeElement === campo && inicio !== null && fin !== null) {
+                    campo.setSelectionRange(inicio, fin);
+                }
             }
         };
 

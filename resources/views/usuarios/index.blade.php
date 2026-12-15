@@ -31,13 +31,10 @@
     ];
 @endphp
 
-@push('styles')
-    <link href="{{ asset('css/usuarios.css') }}?v={{ filemtime(public_path('css/usuarios.css')) }}" rel="stylesheet" />
-@endpush
 
 @section('header-back')
 <button class="btn-header-back" onclick="history.back()">
-    <i class="fas fa-arrow-left"></i>
+    <i data-lucide="arrow-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
 </button>
 @endsection
 
@@ -50,7 +47,7 @@ Usuarios
         type="button"
         data-bs-toggle="modal"
         data-bs-target="#modalNuevoUsuario">
-    <i class="fa-solid fa-plus"></i>
+    <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
     <span class="btn-text">Nuevo usuario</span>
 </button>
 @endsection
@@ -59,7 +56,7 @@ Usuarios
 <div class="card ui-card container-card my-4">
     <div class="card-header text-center pt-4">
         <h4 class="mb-0 fw-semibold">
-            <i class="fa-solid fa-users me-2 text-primary"></i>
+            <i data-lucide="users" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>
             Lista de Usuarios
         </h4>
     </div>
@@ -67,7 +64,7 @@ Usuarios
     <div class="card-body px-4 pb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
             <div class="ui-search-wrapper flex-grow-1" style="max-width: 400px;">
-                <i class="fas fa-search ui-search-icon"></i>
+                <i data-lucide="search" width="15" height="15" stroke-width="1.85" class="ui-search-icon dz-icon"></i>
                 <input type="text"
                     id="buscadorUsuarios"
                     class="form-control ui-input ui-search-input"
@@ -76,7 +73,7 @@ Usuarios
 
             <a href="{{ route('usuarios.exportarExcel') }}"
             class="btn-soft btn-soft-success">
-                <i class="fa-solid fa-file-excel me-1"></i>
+                <i data-lucide="file-spreadsheet" width="15" height="15" stroke-width="1.85" class="me-1 dz-icon"></i>
                 Exportar Excel
             </a>
         </div>
@@ -86,7 +83,6 @@ Usuarios
                 class="table table-hover align-middle mb-0 ui-table text-nowrap">
                 <thead>
                     <tr>
-                        <th>ID</th>
                         <th>Nombre</th>
                         <th>DNI</th>
                         <th>Correo</th>
@@ -98,19 +94,20 @@ Usuarios
                 <tbody>
                     @foreach($usuarios as $usuario)
                     <tr>
-                        <td data-label="ID">{{ $usuario->id }}</td>
                         <td data-label="Nombre" class="fw-semibold">{{ $usuario->nombre }}</td>
                         <td data-label="DNI">{{ $usuario->dni ?: '—' }}</td>
                         <td data-label="Correo">{{ $usuario->email }}</td>
                         <td data-label="Rol">
-                            <span class="badge bg-light text-dark border">
+                            <x-ui.badge variant="secondary">
                                 {{ $usuario->rol->nombre ?? 'Sin rol' }}
-                            </span>
+                            </x-ui.badge>
                         </td>
                         <td data-label="Acciones">
                             <div class="d-flex justify-content-center gap-2 action-buttons">
                                 <button type="button"
-                                    class="btn btn-warning btn-sm"
+                                    class="btn-soft btn-soft-warning btn-soft-icon"
+                                    title="Editar usuario"
+                                    aria-label="Editar usuario"
                                     data-bs-toggle="modal"
                                     data-bs-target="#modalEditarUsuario"
                                     data-id="{{ $usuario->id }}"
@@ -119,7 +116,7 @@ Usuarios
                                     data-email="{{ $usuario->email }}"
                                     data-rol="{{ $usuario->rol_id }}"
                                     data-permisos='@json($usuario->permisos->pluck("permiso")->values())'>
-                                    <i class="fa fa-edit"></i>
+                                    <i data-lucide="pencil" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                 </button>
 
                                 <form action="{{ route('usuarios.destroy', $usuario->id) }}"
@@ -128,17 +125,20 @@ Usuarios
                                     data-usuario="{{ $usuario->nombre }}">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-danger btn-sm">
-                                        <i class="fa fa-trash"></i>
+                                    <button type="submit" class="btn-soft btn-soft-danger btn-soft-icon" title="Eliminar usuario" aria-label="Eliminar usuario">
+                                        <i data-lucide="trash-2" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                     </button>
                                 </form>
 
-                                <button class="btn btn-primary btn-sm cambiar-clave-btn"
+                                <button type="button"
+                                    class="btn-soft btn-soft-primary btn-soft-icon cambiar-clave-btn"
+                                    title="Cambiar contraseña"
+                                    aria-label="Cambiar contraseña"
                                     data-id="{{ $usuario->id }}"
                                     data-nombre="{{ $usuario->nombre }}"
                                     data-bs-toggle="modal"
                                     data-bs-target="#modalCambiarClave">
-                                    <i class="fa-solid fa-key"></i>
+                                    <i data-lucide="key-round" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                 </button>
                             </div>
                         </td>
@@ -151,7 +151,7 @@ Usuarios
 </div>
 
 <div class="modal fade" id="modalNuevoUsuario" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-xl usuario-modal-dialog">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl usuario-modal-dialog">
         <form method="POST" action="{{ route('usuarios.store') }}" class="modal-content usuario-modal-form" id="formNuevoUsuario" autocomplete="off" data-form-type="other">
             @csrf
 
@@ -172,7 +172,7 @@ Usuarios
                                     <input type="text" name="dni" id="nuevo-usuario-dni" class="form-control ui-input"
                                            inputmode="numeric" maxlength="8" autocomplete="off" placeholder="8 dígitos" required>
                                     <button type="button" class="btn-soft btn-soft-primary usuario-dni-consultar" id="consultarDniUsuario" title="Consultar en RENIEC">
-                                        <i class="fa-solid fa-magnifying-glass"></i>
+                                        <i data-lucide="search" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                         <span>Consultar</span>
                                     </button>
                                 </div>
@@ -195,17 +195,17 @@ Usuarios
                                     <input type="text" id="nuevo-password-visible" class="form-control ui-input usuario-password-input usuario-clave-protegida pe-5" autocomplete="off" value="" required data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" spellcheck="false" autocapitalize="none" aria-label="Contraseña nueva" aria-describedby="nuevo-password-requisitos">
                                     <input type="hidden" name="password" id="nuevo-password-payload" value="">
                                     <button type="button" class="toggle-password-btn" data-target="password" aria-label="Mostrar contraseña" onclick="toggleUsuarioPassword(this)">
-                                        <i class="fa-solid fa-eye"></i>
+                                        <i data-lucide="eye" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                     </button>
                                 </div>
                                 <div id="nuevo-password-requisitos" class="password-requirements mt-3" aria-live="polite">
-                                    <p class="password-requirements-title"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> La contraseña debe incluir:</p>
+                                    <p class="password-requirements-title"><i data-lucide="shield-check" width="15" height="15" stroke-width="1.85" class="dz-icon" aria-hidden="true"></i> La contraseña debe incluir:</p>
                                     <ul class="password-requirements-list">
-                                        <li data-password-rule="length"><i class="fa-solid fa-circle" aria-hidden="true"></i><span>8 caracteres como mínimo</span></li>
-                                        <li data-password-rule="uppercase"><i class="fa-solid fa-circle" aria-hidden="true"></i><span>Una letra mayúscula</span></li>
-                                        <li data-password-rule="lowercase"><i class="fa-solid fa-circle" aria-hidden="true"></i><span>Una letra minúscula</span></li>
-                                        <li data-password-rule="number"><i class="fa-solid fa-circle" aria-hidden="true"></i><span>Un número</span></li>
-                                        <li data-password-rule="symbol"><i class="fa-solid fa-circle" aria-hidden="true"></i><span>Un símbolo</span></li>
+                                        <li data-password-rule="length"><i data-lucide="alert-circle" width="15" height="15" stroke-width="1.85" class="dz-icon" aria-hidden="true"></i><span>8 caracteres como mínimo</span></li>
+                                        <li data-password-rule="uppercase"><i data-lucide="alert-circle" width="15" height="15" stroke-width="1.85" class="dz-icon" aria-hidden="true"></i><span>Una letra mayúscula</span></li>
+                                        <li data-password-rule="lowercase"><i data-lucide="alert-circle" width="15" height="15" stroke-width="1.85" class="dz-icon" aria-hidden="true"></i><span>Una letra minúscula</span></li>
+                                        <li data-password-rule="number"><i data-lucide="alert-circle" width="15" height="15" stroke-width="1.85" class="dz-icon" aria-hidden="true"></i><span>Un número</span></li>
+                                        <li data-password-rule="symbol"><i data-lucide="alert-circle" width="15" height="15" stroke-width="1.85" class="dz-icon" aria-hidden="true"></i><span>Un símbolo</span></li>
                                     </ul>
                                 </div>
                             </div>
@@ -213,8 +213,7 @@ Usuarios
                             <div class="mb-0">
                                 <label class="form-label">Rol</label>
                                 <div class="usuario-role-group">
-                                    <select name="rol_id" id="nuevo-rol-id" class="form-select ui-input"
-                                            data-select-dropdown-parent="body" required>
+                                    <select name="rol_id" id="nuevo-rol-id" class="form-select ui-input" required>
                                         <option value="" disabled selected>Seleccione un rol</option>
                                         @foreach($roles as $rol)
                                             <option value="{{ $rol->id }}"
@@ -229,13 +228,13 @@ Usuarios
                                             id="crearRolUsuario"
                                             data-url="{{ route('usuarios.roles.store') }}"
                                             title="Crear nuevo rol" aria-label="Crear nuevo rol">
-                                        <i class="fa-solid fa-plus"></i>
+                                        <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                     </button>
                                     <button type="button" class="btn-soft btn-soft-warning usuario-role-edit"
                                             id="editarRolUsuario"
                                             data-url="{{ url('/usuarios/roles') }}"
                                             title="Editar rol seleccionado" aria-label="Editar rol seleccionado" disabled>
-                                        <i class="fa-solid fa-pen"></i>
+                                        <i data-lucide="pencil" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                     </button>
                                 </div>
                                 <div id="nuevo-rol-ayuda" class="usuario-modal-section-help mt-2" aria-live="polite"></div>
@@ -251,8 +250,8 @@ Usuarios
                                     <p class="usuario-modal-section-help mb-0">Al elegir un rol se marcarán permisos recomendados. Puedes personalizarlos antes de guardar.</p>
                                 </div>
                                 <div class="d-flex gap-2">
-                                    <button type="button" class="btn btn-sm btn-light usuario-permisos-action" id="marcarTodosPermisos">Marcar todo</button>
-                                    <button type="button" class="btn btn-sm btn-light usuario-permisos-action" id="limpiarPermisos">Limpiar</button>
+                                    <button type="button" class="ds-btn ds-btn-outline ds-btn-sm usuario-permisos-action" id="marcarTodosPermisos">Marcar todo</button>
+                                    <button type="button" class="ds-btn ds-btn-outline ds-btn-sm usuario-permisos-action" id="limpiarPermisos">Limpiar</button>
                                 </div>
                             </div>
 
@@ -260,20 +259,18 @@ Usuarios
                                 @foreach($catalogoPermisos as $grupo => $permisos)
                                     <div class="usuario-permisos-card">
                                         <div class="usuario-permisos-card-title">{{ $grupo }}</div>
-                                        <div class="row g-2">
+                                        <div class="usuario-permisos-list">
                                             @foreach($permisos as $valor => $label)
-                                                <div class="col-12 col-md-6">
-                                                    <div class="form-check usuario-permiso-item">
-                                                        <input class="form-check-input permiso-checkbox"
-                                                            type="checkbox"
-                                                            name="permisos[]"
-                                                            value="{{ $valor }}"
-                                                            id="permiso_{{ Str::slug($valor, '_') }}"
-                                                            data-permiso="{{ $valor }}">
-                                                        <label class="form-check-label" for="permiso_{{ Str::slug($valor, '_') }}">
-                                                            {{ $label }}
-                                                        </label>
-                                                    </div>
+                                                <div class="form-check usuario-permiso-item">
+                                                    <input class="form-check-input permiso-checkbox"
+                                                        type="checkbox"
+                                                        name="permisos[]"
+                                                        value="{{ $valor }}"
+                                                        id="permiso_{{ Str::slug($valor, '_') }}"
+                                                        data-permiso="{{ $valor }}">
+                                                    <label class="form-check-label" for="permiso_{{ Str::slug($valor, '_') }}">
+                                                        {{ $label }}
+                                                    </label>
                                                 </div>
                                             @endforeach
                                         </div>
@@ -299,7 +296,7 @@ Usuarios
 </div>
 
 <div class="modal fade" id="modalEditarUsuario" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-xl usuario-modal-dialog">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl usuario-modal-dialog">
         <form method="POST" id="formEditarUsuario" class="modal-content usuario-modal-form" autocomplete="off" data-form-type="other">
             @csrf
             @method('PUT')
@@ -343,6 +340,12 @@ Usuarios
                                 </select>
                                 <div id="editar-rol-ayuda" class="usuario-modal-section-help mt-2" aria-live="polite"></div>
                             </div>
+
+                            <div class="form-check form-switch mt-3">
+                                <input type="hidden" name="activo" value="0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="editar-activo" name="activo" value="1" checked>
+                                <label class="form-check-label fw-semibold" for="editar-activo">Usuario activo (puede iniciar sesión)</label>
+                            </div>
                         </div>
                     </div>
 
@@ -354,8 +357,8 @@ Usuarios
                                     <p class="usuario-modal-section-help mb-0">Edita los accesos del usuario según el rol y los permisos que necesites.</p>
                                 </div>
                                 <div class="d-flex gap-2">
-                                    <button type="button" class="btn btn-sm btn-light usuario-permisos-action" id="editarMarcarTodosPermisos">Marcar todo</button>
-                                    <button type="button" class="btn btn-sm btn-light usuario-permisos-action" id="editarLimpiarPermisos">Limpiar</button>
+                                    <button type="button" class="ds-btn ds-btn-outline ds-btn-sm usuario-permisos-action" id="editarMarcarTodosPermisos">Marcar todo</button>
+                                    <button type="button" class="ds-btn ds-btn-outline ds-btn-sm usuario-permisos-action" id="editarLimpiarPermisos">Limpiar</button>
                                 </div>
                             </div>
 
@@ -363,19 +366,17 @@ Usuarios
                                 @foreach($catalogoPermisos as $grupo => $permisos)
                                     <div class="usuario-permisos-card">
                                         <div class="usuario-permisos-card-title">{{ $grupo }}</div>
-                                        <div class="row g-2">
+                                        <div class="usuario-permisos-list">
                                             @foreach($permisos as $valor => $label)
-                                                <div class="col-12 col-md-6">
-                                                    <div class="form-check usuario-permiso-item">
-                                                        <input class="form-check-input editar-permiso-checkbox"
-                                                            type="checkbox"
-                                                            name="permisos[]"
-                                                            value="{{ $valor }}"
-                                                            id="editar_permiso_{{ Str::slug($valor, '_') }}">
-                                                        <label class="form-check-label" for="editar_permiso_{{ Str::slug($valor, '_') }}">
-                                                            {{ $label }}
-                                                        </label>
-                                                    </div>
+                                                <div class="form-check usuario-permiso-item">
+                                                    <input class="form-check-input editar-permiso-checkbox"
+                                                        type="checkbox"
+                                                        name="permisos[]"
+                                                        value="{{ $valor }}"
+                                                        id="editar_permiso_{{ Str::slug($valor, '_') }}">
+                                                    <label class="form-check-label" for="editar_permiso_{{ Str::slug($valor, '_') }}">
+                                                        {{ $label }}
+                                                    </label>
                                                 </div>
                                             @endforeach
                                         </div>
@@ -413,18 +414,18 @@ Usuarios
                     <div class="usuario-password-group">
                         <input type="text" id="cambiar-clave-visible" class="form-control ui-input usuario-password-input usuario-clave-protegida" required autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" spellcheck="false" autocapitalize="none" aria-label="Nueva contraseña" aria-describedby="cambiar-clave-requisitos">
                         <button type="button" class="toggle-password-btn" aria-label="Mostrar contraseña" aria-controls="cambiar-clave-visible" onclick="toggleUsuarioPassword(this)">
-                            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                            <i data-lucide="eye" width="15" height="15" stroke-width="1.85" class="dz-icon" aria-hidden="true"></i>
                         </button>
                     </div>
                     <input type="hidden" name="nueva_clave" id="cambiar-clave-payload" value="">
                     <div id="cambiar-clave-requisitos" class="password-requirements mt-3" aria-live="polite">
-                        <p class="password-requirements-title"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> La contraseña debe incluir:</p>
+                        <p class="password-requirements-title"><i data-lucide="shield-check" width="15" height="15" stroke-width="1.85" class="dz-icon" aria-hidden="true"></i> La contraseña debe incluir:</p>
                         <ul class="password-requirements-list">
-                            <li data-password-rule="length"><i class="fa-solid fa-circle" aria-hidden="true"></i><span>8 caracteres como mínimo</span></li>
-                            <li data-password-rule="uppercase"><i class="fa-solid fa-circle" aria-hidden="true"></i><span>Una letra mayúscula</span></li>
-                            <li data-password-rule="lowercase"><i class="fa-solid fa-circle" aria-hidden="true"></i><span>Una letra minúscula</span></li>
-                            <li data-password-rule="number"><i class="fa-solid fa-circle" aria-hidden="true"></i><span>Un número</span></li>
-                            <li data-password-rule="symbol"><i class="fa-solid fa-circle" aria-hidden="true"></i><span>Un símbolo</span></li>
+                            <li data-password-rule="length"><i data-lucide="alert-circle" width="15" height="15" stroke-width="1.85" class="dz-icon" aria-hidden="true"></i><span>8 caracteres como mínimo</span></li>
+                            <li data-password-rule="uppercase"><i data-lucide="alert-circle" width="15" height="15" stroke-width="1.85" class="dz-icon" aria-hidden="true"></i><span>Una letra mayúscula</span></li>
+                            <li data-password-rule="lowercase"><i data-lucide="alert-circle" width="15" height="15" stroke-width="1.85" class="dz-icon" aria-hidden="true"></i><span>Una letra minúscula</span></li>
+                            <li data-password-rule="number"><i data-lucide="alert-circle" width="15" height="15" stroke-width="1.85" class="dz-icon" aria-hidden="true"></i><span>Un número</span></li>
+                            <li data-password-rule="symbol"><i data-lucide="alert-circle" width="15" height="15" stroke-width="1.85" class="dz-icon" aria-hidden="true"></i><span>Un símbolo</span></li>
                         </ul>
                     </div>
                 </div>

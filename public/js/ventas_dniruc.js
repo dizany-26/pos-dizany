@@ -17,9 +17,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const camposDocumento = document.getElementById("cliente-documento-campos");
     const clienteDisclosure = document.getElementById("step2-cliente-disclosure");
     const modalEl = document.getElementById("clientModal");
+    if (modalEl && modalEl.parentElement !== document.body) {
+        document.body.appendChild(modalEl);
+    }
     const modalCliente = modalEl && window.bootstrap ? bootstrap.Modal.getOrCreateInstance(modalEl) : null;
 
     modalEl?.addEventListener("show.bs.modal", () => {
+        if (modalEl.parentElement !== document.body) {
+            document.body.appendChild(modalEl);
+        }
         document.body.classList.add("client-modal-over-sale");
     });
     modalEl?.addEventListener("hidden.bs.modal", () => {
@@ -94,6 +100,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const esRuc = tipoDocumento.value === "ruc";
         documento.maxLength = esRuc ? 11 : 8;
         documento.placeholder = esRuc ? "RUC (11 dígitos)" : "DNI (8 dígitos)";
+        const textoNombre = esRuc ? "Razón social" : "Nombre completo";
+        razon.placeholder = textoNombre;
+        const razonLabel = document.getElementById("razon_social_label");
+        if (razonLabel) razonLabel.textContent = textoNombre;
     }
 
     function aplicarFlujo(preservar = false) {

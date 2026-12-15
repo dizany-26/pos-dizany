@@ -60,6 +60,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function restoreActionsToDesktop() {
     if (!moved || !placeholder?.parentNode || !desktopActions) return;
+    desktopActions.querySelectorAll(".header-mobile-action-label").forEach(el => el.remove());
     placeholder.parentNode.insertBefore(desktopActions, placeholder);
     placeholder.remove();
     placeholder = null;
@@ -76,31 +77,47 @@ document.addEventListener("DOMContentLoaded", () => {
     detachedPanel = null;
   }
 
+  const mobileMediaQuery = window.matchMedia("(max-width: 991.98px)");
+
   function isMobile() {
-    return window.matchMedia("(max-width: 768px)").matches;
+    return mobileMediaQuery.matches;
   }
 
   function positionPanel() {
     const rect = btnMore.getBoundingClientRect();
     panel.style.top = `${Math.round(rect.bottom + 8)}px`;
-    // El botón de tres puntos no está pegado al borde derecho porque después
-    // están notificaciones, tema y usuario. Si alineamos el panel con el botón,
-    // un dropdown de 300 px puede salir por el lado izquierdo en pantallas
-    // estrechas. Se ancla al viewport para mantenerlo siempre completo.
-    panel.style.right = "12px";
+    panel.style.right = "10px";
     panel.style.left = "auto";
+  }
+
+  function closeHeaderDropdowns() {
+    ["notificacionesDropdown", "userMenuDropdown"].forEach(id => {
+      const trigger = document.getElementById(id);
+      if (!trigger || !window.bootstrap?.Dropdown) return;
+      window.bootstrap.Dropdown.getInstance(trigger)?.hide();
+    });
   }
 
   function openPanel() {
     if (!isMobile() || !hasActions()) return;
     restoreDetachedPanel();
     moveActionsToMobile();
+    document.body.classList.remove("sidebar-visible");
+    closeHeaderDropdowns();
     positionPanel();
+    overlay?.classList.add("show");
     panel.classList.add("show");
     btnMore.setAttribute("aria-expanded", "true");
   }
 
   function closePanel() {
+    panel.querySelectorAll(".dropdown-menu.show").forEach(menu => {
+      menu.classList.remove("show");
+    });
+    panel.querySelectorAll('[data-bs-toggle="dropdown"][aria-expanded="true"]').forEach(toggle => {
+      toggle.setAttribute("aria-expanded", "false");
+    });
+    overlay?.classList.remove("show");
     panel.classList.remove("show");
     btnMore.setAttribute("aria-expanded", "false");
   }
@@ -109,13 +126,19 @@ document.addEventListener("DOMContentLoaded", () => {
     const visible = isMobile() && hasActions();
     btnMore.hidden = !visible;
     btnMore.disabled = !visible;
-    if (!visible) closePanel();
+    if (visible) {
+      moveActionsToMobile();
+    } else {
+      closePanel();
+      restoreDetachedPanel();
+      restoreActionsToDesktop();
+    }
   }
 
   function detachSecondaryPanel(action) {
-    if (action.id !== "btn-pos-espera") return;
+    if (!action || action.id !== "btn-pos-espera") return;
     const waitingPanel = action.closest(".pos-espera-wrapper")?.querySelector(".pos-espera-panel");
-    if (!waitingPanel) return;
+    if (!waitingPanel || detachedPanel === waitingPanel) return;
 
     detachedPlaceholder = document.createComment("secondary-action-placeholder");
     waitingPanel.parentNode.insertBefore(detachedPlaceholder, waitingPanel);
@@ -124,6 +147,12 @@ document.addEventListener("DOMContentLoaded", () => {
     detachedPanel = waitingPanel;
   }
 
+  window.headerMobileDetachWaitingPanel = (action) => {
+    if (!isMobile()) return;
+    detachSecondaryPanel(action);
+    closePanel();
+  };
+
   // Toggle ⋮
   btnMore.addEventListener("click", (e) => {
     e.preventDefault();
@@ -131,6 +160,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (panel.classList.contains("show")) closePanel();
     else openPanel();
+  });
+
+  overlay?.addEventListener("click", closePanel);
+
+  document.getElementById("btn-toggle-sidebar")?.addEventListener("click", closePanel);
+
+  ["notificacionesDropdown", "userMenuDropdown"].forEach(id => {
+    document.getElementById(id)?.addEventListener("show.bs.dropdown", closePanel);
   });
 
   document.addEventListener("click", (e) => {
@@ -150,31 +187,51 @@ document.addEventListener("DOMContentLoaded", () => {
     const action = e.target.closest("button, a");
     if (!action || action.disabled) return;
 
-    // Los botones que despliegan un submenú deben mantener abierto el panel
-    // principal. Los enlaces internos sí lo cerrarán después de seleccionarse.
-    if (action.matches('[data-bs-toggle="dropdown"]')) return;
+    if (action.matches('[data-bs-toggle="dropdown"]')) {
+      e.preventDefault();
+      e.stopPropagation();
+      const dropdown = action.closest(".dropdown");
+      const menu = dropdown?.querySelector(".dropdown-menu");
+      if (!menu) return;
+      const willOpen = !menu.classList.contains("show");
+      panel.querySelectorAll(".dropdown-menu.show").forEach(openMenu => {
+        if (openMenu !== menu) openMenu.classList.remove("show");
+      });
+      menu.classList.toggle("show", willOpen);
+      action.setAttribute("aria-expanded", String(willOpen));
+      return;
+    }
 
-    // Dejamos que el manejador propio abra su modal o panel y luego cerramos
-    // el dropdown de acciones para que no quede superpuesto.
+    if (action.id === "btn-pos-espera") {
+      detachSecondaryPanel(action);
+      closePanel();
+      return;
+    }
+
     window.setTimeout(() => {
       detachSecondaryPanel(action);
       closePanel();
     }, 0);
   }, true);
 
-  window.addEventListener("resize", () => {
+  function syncHeaderLayout() {
     if (!isMobile()) {
       closePanel();
       restoreDetachedPanel();
       restoreActionsToDesktop();
-    } else {
-      if (panel.classList.contains("show")) {
-        moveActionsToMobile();
-        positionPanel();
-      }
+    } else if (panel.classList.contains("show")) {
+      moveActionsToMobile();
+      positionPanel();
     }
     updateMoreButton();
+  }
+
+  window.addEventListener("resize", syncHeaderLayout);
+  window.addEventListener("orientationchange", () => {
+    syncHeaderLayout();
+    window.setTimeout(syncHeaderLayout, 80);
   });
+  mobileMediaQuery.addEventListener("change", syncHeaderLayout);
 
   btnMore.setAttribute("aria-controls", "headerMobilePanel");
   btnMore.setAttribute("aria-haspopup", "menu");
@@ -188,20 +245,37 @@ document.addEventListener("DOMContentLoaded", () => {
 document.addEventListener("DOMContentLoaded", () => {
   const root = document.documentElement;
   const toggle = document.getElementById("themeToggle");
+  const themeCtx = window.__dizanyThemeContext || {
+    context: "platform",
+    storageKey: "dizany-platform-theme",
+  };
 
   function applyTheme(theme) {
-    root.setAttribute("data-theme", theme);
+    const normalized = theme === "dark" ? "dark" : "light";
+    root.setAttribute("data-theme", normalized);
+    root.setAttribute("data-theme-context", themeCtx.context);
     document.body.classList.remove("theme-light", "theme-dark");
-    document.body.classList.add(theme === "dark" ? "theme-dark" : "theme-light");
-    localStorage.setItem("dizany-theme", theme);
+    document.body.classList.add(normalized === "dark" ? "theme-dark" : "theme-light");
+    localStorage.setItem(themeCtx.storageKey, normalized);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute("content", normalized === "dark" ? "#0b1220" : "#071a35");
+    }
     if (toggle) {
-      const isDark = theme === "dark";
+      const isDark = normalized === "dark";
       toggle.setAttribute("aria-pressed", String(isDark));
       toggle.setAttribute("title", isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
     }
+    document.dispatchEvent(new CustomEvent("dizany:theme-changed", {
+      detail: {
+        theme: normalized,
+        context: themeCtx.context,
+        storageKey: themeCtx.storageKey,
+      },
+    }));
   }
 
-  const savedTheme = localStorage.getItem("dizany-theme");
+  const savedTheme = localStorage.getItem(themeCtx.storageKey);
   const initialTheme = savedTheme === "dark" ? "dark" : "light";
   applyTheme(initialTheme);
 

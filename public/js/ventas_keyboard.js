@@ -1,18 +1,20 @@
-// Navegación opcional por teclado para el POS. Esta capa reutiliza los clics,
-// cambios y validaciones existentes; no registra ventas ni modifica cálculos.
+// Navegación completa por teclado para el POS de escritorio.
+// Reutiliza los clics, validaciones y flujos existentes sin duplicar lógica.
 (function () {
     "use strict";
 
-    // Esta capa es exclusiva para PC y laptop. En celulares y tablets no se
-    // modifica el foco, el orden de tabulacion ni la navegacion tactil.
     const esNavegadorMovil = /Android|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile/i
-        .test(navigator.userAgent || "");
-    const esDispositivoMovil = esNavegadorMovil
-        || window.matchMedia("(max-width: 767.98px)").matches;
-    if (esDispositivoMovil) return;
+        .test(navigator.userAgent || "")
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const esDispositivoNoEscritorio = () => esNavegadorMovil
+        || window.matchMedia("(max-width: 1199.98px), (hover: none) and (pointer: coarse) and (max-width: 1366px)").matches;
+
+    if (esDispositivoNoEscritorio()) return;
 
     let productoActivo = -1;
     let carritoActivo = -1;
+    let restaurarFocoEnCarrito = false;
+    let totalResultadosPrevios = 0;
 
     const $ = (selector, contexto = document) => contexto.querySelector(selector);
     const $$ = (selector, contexto = document) => Array.from(contexto.querySelectorAll(selector));
@@ -25,7 +27,8 @@
     );
     const pasoActivo = () => $(".step-panel.is-active")?.id || "step-1";
     const escribiendo = elemento => Boolean(
-        elemento?.matches?.("input, textarea, select, [contenteditable='true']")
+        elemento?.matches?.("input, textarea, select, [contenteditable='true'], .select2-search__field")
+        || elemento?.closest?.("[contenteditable='true']")
     );
     const modalVisible = () => $$(".modal.show, .swal2-container").some(visible);
 
@@ -43,7 +46,10 @@
 
     function marcarProducto(indice) {
         const tarjetas = tarjetasProducto();
-        if (!tarjetas.length) return;
+        if (!tarjetas.length) {
+            productoActivo = -1;
+            return false;
+        }
         productoActivo = Math.max(0, Math.min(indice, tarjetas.length - 1));
         tarjetas.forEach((tarjeta, i) => {
             const activa = i === productoActivo;
@@ -53,11 +59,63 @@
             tarjeta.setAttribute("aria-label", `Agregar ${tarjeta.querySelector(".product-name")?.textContent?.trim() || "producto"}`);
         });
         enfocar(tarjetas[productoActivo]);
+        return true;
     }
 
     function limpiarProductoActivo() {
         productoActivo = -1;
         tarjetasProducto().forEach(tarjeta => tarjeta.classList.remove("keyboard-active"));
+    }
+
+    function navegarGrilla(tarjetaActual, tecla) {
+        const tarjetas = tarjetasProducto();
+        if (!tarjetas.length) return;
+
+        const indiceActual = tarjetas.indexOf(tarjetaActual);
+        if (indiceActual === -1) {
+            marcarProducto(0);
+            return;
+        }
+
+        if (tecla === "ArrowRight") {
+            marcarProducto(Math.min(tarjetas.length - 1, indiceActual + 1));
+            return;
+        }
+        if (tecla === "ArrowLeft") {
+            marcarProducto(Math.max(0, indiceActual - 1));
+            return;
+        }
+
+        // Detectar filas reales en pantalla para soportar 2, 3, 4 o más columnas dinámicas.
+        const rectActual = tarjetaActual.getBoundingClientRect();
+        const centroXActual = rectActual.left + rectActual.width / 2;
+        const filas = [];
+
+        tarjetas.forEach((card, idx) => {
+            const rect = card.getBoundingClientRect();
+            const filaExistente = filas.find(fila => Math.abs(fila.top - rect.top) < 20);
+            const entrada = { idx, centroX: rect.left + rect.width / 2 };
+            if (filaExistente) {
+                filaExistente.items.push(entrada);
+            } else {
+                filas.push({ top: rect.top, items: [entrada] });
+            }
+        });
+
+        filas.sort((a, b) => a.top - b.top);
+        const filaActualIdx = filas.findIndex(fila => fila.items.some(item => item.idx === indiceActual));
+        if (filaActualIdx === -1) return;
+
+        const siguienteFilaIdx = tecla === "ArrowDown" ? filaActualIdx + 1 : filaActualIdx - 1;
+        if (siguienteFilaIdx < 0 || siguienteFilaIdx >= filas.length) return;
+
+        const objetivo = filas[siguienteFilaIdx].items.reduce((mejor, candidato) => {
+            const distMejor = Math.abs(mejor.centroX - centroXActual);
+            const distCand = Math.abs(candidato.centroX - centroXActual);
+            return distCand < distMejor ? candidato : mejor;
+        });
+
+        marcarProducto(objetivo.idx);
     }
 
     function itemsCarrito() {
@@ -66,7 +124,10 @@
 
     function marcarCarrito(indice) {
         const items = itemsCarrito();
-        if (!items.length) return false;
+        if (!items.length) {
+            carritoActivo = -1;
+            return false;
+        }
         carritoActivo = Math.max(0, Math.min(indice, items.length - 1));
         items.forEach((item, i) => {
             const activo = i === carritoActivo;
@@ -79,20 +140,32 @@
 
     function prepararProductos() {
         const tarjetas = tarjetasProducto();
+        if (tarjetas.length !== totalResultadosPrevios) {
+            totalResultadosPrevios = tarjetas.length;
+            if (productoActivo >= tarjetas.length) productoActivo = -1;
+        }
         tarjetas.forEach((tarjeta, indice) => {
-            tarjeta.tabIndex = indice === productoActivo ? 0 : -1;
+            const activa = indice === productoActivo && productoActivo >= 0;
+            tarjeta.classList.toggle("keyboard-active", activa);
+            tarjeta.tabIndex = activa ? 0 : (indice === 0 && productoActivo < 0 ? 0 : -1);
             tarjeta.setAttribute("role", "button");
         });
-        if (productoActivo >= tarjetas.length) productoActivo = tarjetas.length - 1;
     }
 
     function prepararCarrito() {
         const items = itemsCarrito();
         if (carritoActivo >= items.length) carritoActivo = items.length - 1;
         items.forEach((item, indice) => {
-            item.tabIndex = indice === carritoActivo ? 0 : -1;
-            item.classList.toggle("keyboard-active", indice === carritoActivo && carritoActivo >= 0);
+            const activo = indice === carritoActivo && carritoActivo >= 0;
+            item.tabIndex = activo ? 0 : (indice === 0 && carritoActivo < 0 ? 0 : -1);
+            item.classList.toggle("keyboard-active", activo);
         });
+        if (restaurarFocoEnCarrito && document.activeElement === document.body && pasoActivo() === "step-1" && items.length) {
+            restaurarFocoEnCarrito = false;
+            marcarCarrito(Math.max(0, carritoActivo));
+        } else if (!items.length) {
+            restaurarFocoEnCarrito = false;
+        }
     }
 
     function metodosVisibles() {
@@ -127,13 +200,7 @@
             const campo = document.getElementById(id);
             if (campo) campo.tabIndex = -1;
         });
-        [
-            "btn-volver-step1",
-            "btn-ir-step3",
-            "btn-confirmar-venta-directo",
-            "btn-volver-step2",
-            "btn-confirmar-venta"
-        ].forEach(id => {
+        ["btn-volver-step1", "btn-confirmar-venta"].forEach(id => {
             const boton = document.getElementById(id);
             if (boton) boton.tabIndex = 0;
         });
@@ -150,33 +217,9 @@
                 enfocar(document.getElementById("buscar_producto"), true);
                 return;
             }
-            if (paso === "step-2") {
-                const comprobante = comprobantesVisibles().find(item => item.classList.contains("active"))
-                    || comprobantesVisibles()[0];
-                enfocar(comprobante);
-                return;
-            }
-
-            const mixto = document.getElementById("metodo_pago")?.value === "mixto";
-            if (mixto) {
-                enfocar($$(".pago-mixto-monto").find(visible));
-                return;
-            }
-
-            const efectivoRapido = $("#step3-quick-cash .step3-quick-cash-btn.is-selected");
-            if (visible(efectivoRapido)) {
-                const usaTecladoFisico = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-                if (usaTecladoFisico) {
-                    enfocar(document.getElementById("vuelto-paga"), true);
-                } else {
-                    enfocar(efectivoRapido);
-                }
-                return;
-            }
-
-            if (!enfocar(document.getElementById("vuelto-paga"), true)) {
-                enfocar(document.getElementById("credito-vencimiento"));
-            }
+            const comprobante = comprobantesVisibles().find(item => item.classList.contains("active"))
+                || comprobantesVisibles()[0];
+            enfocar(comprobante);
         }, 80);
     }
 
@@ -201,6 +244,7 @@
     function seleccionarValor(select, valor) {
         if (!select || !Array.from(select.options).some(opcion => opcion.value === valor)) return false;
         select.value = valor;
+        window.jQuery?.(select).trigger("change.select2");
         select.dispatchEvent(new Event("change", { bubbles: true }));
         enfocar(select);
         return true;
@@ -209,53 +253,82 @@
     function ayuda() {
         if (!window.Swal) return;
         Swal.fire({
-            title: "Atajos de venta",
-            width: 620,
-            html: `<div class="text-start small keyboard-help-grid">
-                <strong>Accesos</strong><span>F1 ayuda · F2 productos · F3 carrito · F4 cliente · F5 comprobante · F6 condición · F7 método</span>
-                <strong>Avanzar</strong><span>F8 enfoca Continuar · F9 enfoca Confirmar · pulsa Enter para ejecutar · Esc vuelve</span>
-                <strong>Navegación</strong><span>Tab avanza · Shift + Tab retrocede · Enter activa el control enfocado</span>
-                <strong>Productos</strong><span>↑/↓/←/→ seleccionar · Enter agregar</span>
-                <strong>Carrito</strong><span>↑/↓ recorrer · +/− cantidad · P presentación · D descuento · Supr eliminar</span>
-                <strong>Comprobante</strong><span>B boleta · F factura · N nota de venta</span>
-                <strong>Cliente</strong><span>C con documento · S sin documento / público general</span>
-                <strong>Condición</strong><span>1 pagado · 2 pendiente · 3 crédito</span>
-                <strong>Pago</strong><span>E efectivo · Y Yape · P Plin · T tarjeta · R transferencia · M mixto · O otro</span>
-                <strong>Formato</strong><span>A A4 · 8 ticket 80 mm · 5 ticket 58 mm</span>
-                <strong>Al terminar</strong><span>I imprime desde la ventana de venta registrada</span>
-                <strong>Seguridad</strong><span>Las letras rápidas no se activan mientras escribes en un campo</span>
-            </div>`,
+            title: "Atajos de teclado · Ventas POS",
+            width: "min(760px, 95vw)",
+            buttonsStyling: false,
+            customClass: {
+                popup: "ds-keyboard-help-swal",
+                title: "ds-keyboard-help-title",
+                htmlContainer: "ds-keyboard-help-body",
+                confirmButton: "ds-btn ds-btn-primary"
+            },
+            html: `<div class="ds-keyboard-help-modal text-start">
+                <section class="ds-kb-card">
+                    <h6>A. Accesos principales</h6>
+                    <ul>
+                        <li><kbd class="ds-kbd">F1</kbd><span>Mostrar ayuda de atajos</span></li>
+                        <li><kbd class="ds-kbd">F2</kbd><span>Buscar productos (Paso 1)</span></li>
+                        <li><kbd class="ds-kbd">F3</kbd><span>Enfocar y navegar carrito (Paso 1)</span></li>
+                        <li><kbd class="ds-kbd">F4</kbd><span>Enfocar selección de cliente (Paso 2)</span></li>
+                        <li><kbd class="ds-kbd">F5</kbd><span>Seleccionar comprobante (Paso 2)</span></li>
+                        <li><kbd class="ds-kbd">F6</kbd><span>Guardar venta en espera (Paso 2)</span></li>
+                        <li><kbd class="ds-kbd">F7</kbd><span>Enfocar métodos de pago (Paso 2)</span></li>
+                        <li><kbd class="ds-kbd">F8</kbd><span>Enfocar botón Continuar (Paso 1)</span></li>
+                        <li><kbd class="ds-kbd">F9</kbd><span>Enfocar Confirmar venta (Paso 2)</span></li>
+                    </ul>
+                </section>
+                <section class="ds-kb-card">
+                    <h6>B. Productos (Paso 1)</h6>
+                    <ul>
+                        <li><kbd class="ds-kbd">↑</kbd> <kbd class="ds-kbd">↓</kbd> <kbd class="ds-kbd">←</kbd> <kbd class="ds-kbd">→</kbd><span>Recorrer grilla por filas y columnas</span></li>
+                        <li><kbd class="ds-kbd">Enter</kbd><span>Agregar producto seleccionado al carrito</span></li>
+                    </ul>
+                    <h6 class="mt-3">C. Carrito (Paso 1)</h6>
+                    <ul>
+                        <li><kbd class="ds-kbd">↑</kbd> <kbd class="ds-kbd">↓</kbd><span>Recorrer productos en canasta</span></li>
+                        <li><kbd class="ds-kbd">+</kbd> / <kbd class="ds-kbd">−</kbd><span>Aumentar o disminuir cantidad</span></li>
+                        <li><kbd class="ds-kbd">P</kbd><span>Cambiar presentación del producto</span></li>
+                        <li><kbd class="ds-kbd">D</kbd><span>Abrir descuento del producto</span></li>
+                        <li><kbd class="ds-kbd">Supr</kbd><span>Quitar producto seleccionado</span></li>
+                    </ul>
+                </section>
+                <section class="ds-kb-card">
+                    <h6>D. Cliente y comprobante (Paso 2)</h6>
+                    <ul>
+                        <li><kbd class="ds-kbd">F4</kbd><span>Enfocar cliente</span></li>
+                        <li><kbd class="ds-kbd">C</kbd> / <kbd class="ds-kbd">S</kbd><span>Con documento / Público general</span></li>
+                        <li><kbd class="ds-kbd">F5</kbd><span>Enfocar comprobante</span></li>
+                        <li><kbd class="ds-kbd">B</kbd> <kbd class="ds-kbd">F</kbd> <kbd class="ds-kbd">N</kbd><span>Boleta · Factura · Nota de venta</span></li>
+                    </ul>
+                    <h6 class="mt-3">F. Navegación global</h6>
+                    <ul>
+                        <li><kbd class="ds-kbd">Tab</kbd><span>Avanzar al siguiente control</span></li>
+                        <li><kbd class="ds-kbd">Shift + Tab</kbd><span>Retroceder al control anterior</span></li>
+                        <li><kbd class="ds-kbd">Enter</kbd><span>Ejecutar o seleccionar control enfocado</span></li>
+                        <li><kbd class="ds-kbd">Esc</kbd><span>Cerrar modal o volver según contexto</span></li>
+                    </ul>
+                </section>
+                <section class="ds-kb-card">
+                    <h6>E. Condición y método de pago (Paso 2)</h6>
+                    <ul>
+                        <li><kbd class="ds-kbd">1</kbd> <kbd class="ds-kbd">2</kbd> <kbd class="ds-kbd">3</kbd><span>Pagado · Pendiente · Crédito</span></li>
+                        <li><kbd class="ds-kbd">E</kbd><span>Efectivo</span></li>
+                        <li><kbd class="ds-kbd">Y</kbd><span>Yape</span></li>
+                        <li><kbd class="ds-kbd">P</kbd><span>Plin</span></li>
+                        <li><kbd class="ds-kbd">T</kbd><span>Tarjeta</span></li>
+                        <li><kbd class="ds-kbd">R</kbd><span>Transferencia</span></li>
+                        <li><kbd class="ds-kbd">M</kbd><span>Mixto</span></li>
+                        <li><kbd class="ds-kbd">O</kbd><span>Otro</span></li>
+                    </ul>
+                </section>
+            </div>
+            <p class="ds-kb-security-note mb-0 mt-2">Las letras rápidas se desactivan automáticamente mientras escribes en cualquier campo editable.</p>`,
             confirmButtonText: "Cerrar"
         });
     }
 
-    function manejarF8(evento) {
-        evento.preventDefault();
-        const paso = pasoActivo();
-        if (paso === "step-1") {
-            enfocar(document.getElementById("btn-ir-step2"));
-        } else if (paso === "step-2") {
-            const continuar = document.getElementById("btn-ir-step3");
-            const confirmarDirecto = document.getElementById("btn-confirmar-venta-directo");
-            if (visible(continuar)) enfocar(continuar);
-            else enfocar(confirmarDirecto);
-        } else {
-            enfocar(document.getElementById("btn-confirmar-venta"));
-        }
-    }
-
-    function manejarF9(evento) {
-        evento.preventDefault();
-        const boton = pasoActivo() === "step-3"
-            ? document.getElementById("btn-confirmar-venta")
-            : document.getElementById("btn-confirmar-venta-directo");
-        if (visible(boton) && !boton.disabled) enfocar(boton);
-    }
-
     function enfocarCliente() {
-        if (pasoActivo() !== "step-2") {
-            return enfocar(document.getElementById("btn-ir-step2"));
-        }
+        if (pasoActivo() !== "step-2") return false;
 
         const disclosure = document.getElementById("step2-cliente-disclosure");
         const documento = document.getElementById("documento");
@@ -265,21 +338,20 @@
             && document.activeElement?.closest?.(".step2-disclosure-body")
         );
 
-        // F4 funciona como un conmutador: desde los campos del cliente vuelve
-        // a la accion contextual (p. ej. "Usar publico general") y desde esa
-        // accion regresa al documento para continuar escribiendo.
         if (focoDentroDelEditor && visible(accion)) return enfocar(accion);
         if (disclosure?.open && visible(documento)) return enfocar(documento, true);
         return enfocar(accion || disclosure?.querySelector("summary"));
     }
 
     function enfocarComprobante() {
+        if (pasoActivo() !== "step-2") return false;
         const comprobantes = comprobantesVisibles();
         const activo = comprobantes.find(item => item.classList.contains("active")) || comprobantes[0];
         return enfocar(activo);
     }
 
     function enfocarMetodo() {
+        if (pasoActivo() !== "step-2") return false;
         prepararMetodos();
         const metodos = metodosVisibles();
         const activo = metodos.find(item => item.classList.contains("active")) || metodos[0];
@@ -287,47 +359,57 @@
     }
 
     function manejarCarrito(evento) {
-        if (pasoActivo() !== "step-1" || escribiendo(evento.target)) return false;
+        const foco = evento.target;
+        if (pasoActivo() !== "step-1" || escribiendo(foco)) return false;
+
+        const enCarrito = Boolean(foco?.closest?.("#carrito-lista"));
+        if (!enCarrito) return false;
 
         const items = itemsCarrito();
-        // Cambiar presentación reconstruye el carrito y el nodo enfocado deja de
-        // existir. Conservamos el índice activo para que la siguiente pulsación
-        // de P (o cualquier otro atajo del carrito) continúe sobre la misma fila.
-        const item = evento.target.closest?.(".carrito-item.keyboard-active")
-            || (carritoActivo >= 0 ? items[carritoActivo] : null);
+        const item = foco.closest(".carrito-item") || (carritoActivo >= 0 ? items[carritoActivo] : null);
         if (!item) return false;
 
         const indice = items.indexOf(item);
+        const tecla = evento.key;
 
-        if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
+        if (tecla === "ArrowDown" || tecla === "ArrowUp") {
             evento.preventDefault();
-            marcarCarrito(indice + (evento.key === "ArrowDown" ? 1 : -1));
+            marcarCarrito(indice + (tecla === "ArrowDown" ? 1 : -1));
             return true;
         }
-        if (evento.key === "+" || evento.key === "Add") {
+        if (tecla === "+" || tecla === "Add") {
             evento.preventDefault();
+            restaurarFocoEnCarrito = true;
+            carritoActivo = indice;
             item.querySelector(".btn-sumar")?.click();
             return true;
         }
-        if (evento.key === "-" || evento.key === "Subtract") {
+        if (tecla === "-" || tecla === "Subtract") {
             evento.preventDefault();
+            restaurarFocoEnCarrito = true;
+            carritoActivo = indice;
             item.querySelector(".btn-restar")?.click();
             return true;
         }
-        if (evento.key === "Delete") {
+        if (tecla === "Delete") {
             evento.preventDefault();
+            restaurarFocoEnCarrito = true;
+            carritoActivo = Math.max(0, indice);
             item.querySelector(".eliminar-item")?.click();
             return true;
         }
-        if (evento.key.toLowerCase() === "d") {
+        if (tecla.toLowerCase() === "d") {
             evento.preventDefault();
+            carritoActivo = indice;
             item.querySelector(".btn-descuento")?.click();
             return true;
         }
-        if (evento.key.toLowerCase() === "p") {
+        if (tecla.toLowerCase() === "p") {
             const select = item.querySelector("select.tipo-venta");
             if (!select || select.options.length < 2) return true;
             evento.preventDefault();
+            restaurarFocoEnCarrito = true;
+            carritoActivo = indice;
             select.selectedIndex = (select.selectedIndex + 1) % select.options.length;
             select.dispatchEvent(new Event("change", { bubbles: true }));
             return true;
@@ -336,14 +418,28 @@
     }
 
     document.addEventListener("keydown", evento => {
+        if (esDispositivoNoEscritorio()) return;
+
         const tecla = evento.key;
         const foco = document.activeElement;
         const ventaExitosa = document.getElementById("modalVentaExitosa")?.classList.contains("show");
 
         if (ventaExitosa) {
-            if (!escribiendo(foco) && tecla.toLowerCase() === "i") {
-                evento.preventDefault();
-                document.getElementById("btnImprimir")?.click();
+            if (!escribiendo(foco) && !evento.ctrlKey && !evento.altKey && !evento.metaKey) {
+                const k = tecla.toLowerCase();
+                if (k === "i") {
+                    evento.preventDefault();
+                    document.getElementById("btnImprimir")?.click();
+                } else if (k === "a") {
+                    evento.preventDefault();
+                    document.querySelector('.post-sale-format-btn[data-post-format="a4"]')?.click();
+                } else if (k === "8") {
+                    evento.preventDefault();
+                    document.querySelector('.post-sale-format-btn[data-post-format="ticket_80"]')?.click();
+                } else if (k === "5") {
+                    evento.preventDefault();
+                    document.querySelector('.post-sale-format-btn[data-post-format="ticket_50"]')?.click();
+                }
             }
             return;
         }
@@ -353,16 +449,27 @@
             if (!modalVisible()) ayuda();
             return;
         }
+
+        // Si hay un modal abierto (descuento, cliente manual, ordenamiento, alertas),
+        // respetar su foco y navegación nativa sin disparar atajos detrás.
         if (modalVisible()) return;
+
+        const paso = pasoActivo();
+
         if (tecla === "F2") {
             evento.preventDefault();
-            limpiarProductoActivo();
-            enfocar(document.getElementById("buscar_producto"), true);
+            if (paso === "step-1") {
+                limpiarProductoActivo();
+                enfocar(document.getElementById("buscar_producto"), true);
+            }
             return;
         }
         if (tecla === "F3") {
             evento.preventDefault();
-            marcarCarrito(Math.max(0, carritoActivo));
+            if (paso === "step-1") {
+                limpiarProductoActivo();
+                marcarCarrito(Math.max(0, carritoActivo));
+            }
             return;
         }
         if (tecla === "F4") {
@@ -371,66 +478,66 @@
             return;
         }
         if (tecla === "F5") {
-            if (pasoActivo() !== "step-2") return;
             evento.preventDefault();
             enfocarComprobante();
             return;
         }
         if (tecla === "F6") {
             evento.preventDefault();
-            if (pasoActivo() === "step-2") enfocar(document.getElementById("estado_pago"));
+            if (paso === "step-2") {
+                window.guardarVentaActualEnEspera?.();
+            }
             return;
         }
         if (tecla === "F7") {
             evento.preventDefault();
-            if (pasoActivo() === "step-2") enfocarMetodo();
+            enfocarMetodo();
             return;
         }
-        if (tecla === "F8") return manejarF8(evento);
-        if (tecla === "F9") return manejarF9(evento);
+        if (tecla === "F8") {
+            evento.preventDefault();
+            if (paso === "step-1") {
+                enfocar(document.getElementById("btn-ir-step2"));
+            }
+            return;
+        }
+        if (tecla === "F9") {
+            evento.preventDefault();
+            if (paso === "step-2") {
+                const boton = document.getElementById("btn-confirmar-venta");
+                if (visible(boton) && !boton.disabled) enfocar(boton);
+            }
+            return;
+        }
         if (tecla === "Escape") {
             evento.preventDefault();
-            if (pasoActivo() === "step-3") document.getElementById("btn-volver-step2")?.click();
-            else if (pasoActivo() === "step-2") document.getElementById("btn-volver-step1")?.click();
-            return;
-        }
-        if (tecla === "Tab") {
-            if (!evento.shiftKey && foco?.id === "formato_pdf") {
-                const destino = document.getElementById("btn-volver-step1");
-                if (visible(destino)) {
-                    evento.preventDefault();
-                    enfocar(destino);
-                }
-            } else if (!evento.shiftKey && foco?.id === "vuelto-paga") {
-                const primerMontoRapido = $$("#step3-quick-cash .step3-quick-cash-btn")
-                    .find(boton => visible(boton) && !boton.classList.contains("is-exact"));
-                if (primerMontoRapido) {
-                    evento.preventDefault();
-                    enfocar(primerMontoRapido);
-                }
+            if (paso === "step-2") {
+                document.getElementById("btn-volver-step1")?.click();
+            } else if (foco?.closest?.(".product-card.agregar-carrito, #carrito-lista")) {
+                limpiarProductoActivo();
+                enfocar(document.getElementById("buscar_producto"), true);
             }
             return;
         }
 
         if (manejarCarrito(evento)) return;
 
-        if (foco?.id === "buscar_producto") {
+        if (paso === "step-1" && foco?.id === "buscar_producto") {
             if (tecla === "ArrowDown" || tecla === "ArrowUp") {
+                const tarjetas = tarjetasProducto();
+                if (!tarjetas.length) return;
                 evento.preventDefault();
                 evento.stopImmediatePropagation();
-                marcarProducto(tecla === "ArrowDown" ? 0 : tarjetasProducto().length - 1);
+                marcarProducto(tecla === "ArrowDown" ? 0 : tarjetas.length - 1);
             }
             return;
         }
 
-        const tarjeta = foco?.closest?.(".product-card.agregar-carrito");
+        const tarjeta = paso === "step-1" ? foco?.closest?.(".product-card.agregar-carrito") : null;
         if (tarjeta) {
-            const tarjetas = tarjetasProducto();
-            const indice = tarjetas.indexOf(tarjeta);
-            if (tecla === "ArrowDown" || tecla === "ArrowRight" || tecla === "ArrowUp" || tecla === "ArrowLeft") {
+            if (["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"].includes(tecla)) {
                 evento.preventDefault();
-                const avance = tecla === "ArrowDown" || tecla === "ArrowRight" ? 1 : -1;
-                marcarProducto(indice + avance);
+                navegarGrilla(tarjeta, tecla);
             } else if (tecla === "Enter" || tecla === " ") {
                 evento.preventDefault();
                 tarjeta.click();
@@ -439,7 +546,7 @@
             return;
         }
 
-        const metodo = foco?.closest?.(".metodo-pago-item");
+        const metodo = paso === "step-2" ? foco?.closest?.(".metodo-pago-item") : null;
         if (metodo && !escribiendo(foco)) {
             const metodos = metodosVisibles();
             const indice = metodos.indexOf(metodo);
@@ -450,7 +557,8 @@
                 metodos.forEach((item, i) => item.tabIndex = i === siguiente ? 0 : -1);
                 enfocar(metodos[siguiente]);
                 return;
-            } else if (tecla === "Enter" || tecla === " ") {
+            }
+            if (tecla === "Enter" || tecla === " ") {
                 evento.preventDefault();
                 metodo.click();
                 prepararMetodos();
@@ -458,7 +566,7 @@
             }
         }
 
-        const comprobante = foco?.closest?.(".step2-voucher-option");
+        const comprobante = paso === "step-2" ? foco?.closest?.(".step2-voucher-option") : null;
         if (comprobante) {
             const comprobantes = comprobantesVisibles();
             const indice = comprobantes.indexOf(comprobante);
@@ -478,14 +586,13 @@
             }
         }
 
-        if (escribiendo(foco)) return;
+        if (escribiendo(foco) || evento.ctrlKey || evento.altKey || evento.metaKey) return;
+        if (paso !== "step-2") return;
 
-        if (pasoActivo() !== "step-2") return;
         const key = tecla.toLowerCase();
         const comprobantes = { b: "boleta", n: "nota_venta", f: "factura" };
         const condiciones = { "1": "pagado", "2": "pendiente", "3": "credito" };
         const pagos = { e: "efectivo", y: "yape", p: "plin", t: "tarjeta", r: "transferencia", m: "mixto", o: "otro" };
-        const formatos = { a: "a4", "8": "ticket_80", "5": "ticket_58" };
 
         if (comprobantes[key]) {
             evento.preventDefault();
@@ -496,9 +603,6 @@
         } else if (pagos[key]) {
             evento.preventDefault();
             seleccionarMetodo(pagos[key]);
-        } else if (formatos[key]) {
-            evento.preventDefault();
-            seleccionarValor(document.getElementById("formato_pdf"), formatos[key]);
         } else if (key === "c") {
             evento.preventDefault();
             document.getElementById("cliente-con-documento")?.click();
@@ -511,17 +615,34 @@
 
     document.addEventListener("pointerdown", evento => {
         const item = evento.target.closest?.(".carrito-item");
-        if (item) marcarCarrito(itemsCarrito().indexOf(item));
+        if (item) {
+            const items = itemsCarrito();
+            carritoActivo = items.indexOf(item);
+            items.forEach((el, i) => {
+                el.classList.toggle("keyboard-active", i === carritoActivo);
+                el.tabIndex = i === carritoActivo ? 0 : -1;
+            });
+        }
     });
 
     document.addEventListener("DOMContentLoaded", () => {
         prepararOrdenFoco();
 
         document.getElementById("btn-atajos-venta")?.addEventListener("click", () => {
-            if (!modalVisible()) ayuda();
+            if (!esDispositivoNoEscritorio() && !modalVisible()) ayuda();
         });
 
-        const observer = new MutationObserver(() => prepararOrdenFoco());
+        let focusSyncPending = false;
+        const schedulePrepararOrdenFoco = () => {
+            if (focusSyncPending) return;
+            focusSyncPending = true;
+            window.requestAnimationFrame(() => {
+                focusSyncPending = false;
+                prepararOrdenFoco();
+            });
+        };
+
+        const observer = new MutationObserver(() => schedulePrepararOrdenFoco());
         [document.getElementById("resultados-busqueda"), document.getElementById("carrito-lista"), document.querySelector(".venta-steps")]
             .filter(Boolean)
             .forEach(elemento => observer.observe(elemento, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] }));
@@ -538,13 +659,9 @@
         const modalVenta = document.getElementById("modalVentaExitosa");
         modalVenta?.addEventListener("shown.bs.modal", () => enfocar(document.getElementById("btnNuevaVenta")));
 
-        ["btn-ir-step2", "btn-ir-step3"].forEach(id => {
-            const boton = document.getElementById(id);
-            if (boton) boton.title = `${boton.title ? boton.title + " · " : ""}F8 y Enter`;
-        });
-        ["btn-confirmar-venta", "btn-confirmar-venta-directo"].forEach(id => {
-            const boton = document.getElementById(id);
-            if (boton) boton.title = `${boton.title ? boton.title + " · " : ""}F9 y Enter`;
-        });
+        const btnIrStep2 = document.getElementById("btn-ir-step2");
+        if (btnIrStep2) btnIrStep2.title = "Continuar · F8 + Enter";
+        const btnConfirmar = document.getElementById("btn-confirmar-venta");
+        if (btnConfirmar) btnConfirmar.title = "Confirmar venta · F9 + Enter";
     });
 })();

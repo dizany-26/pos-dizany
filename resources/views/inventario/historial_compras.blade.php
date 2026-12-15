@@ -1,23 +1,23 @@
 @extends('layouts.app')
 
 @section('header-back')
-<button class="btn-header-back" onclick="history.back()"><i class="fas fa-arrow-left"></i></button>
+<button class="btn-header-back" onclick="history.back()"><i data-lucide="arrow-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></button>
 @endsection
 @section('header-title', 'Historial de compras')
 
 @section('header-actions')
 <a href="{{ route('inventario.lotes') }}" class="btn-soft btn-soft-info">
-    <i class="fas fa-layer-group"></i><span>Lotes registrados</span>
+    <i data-lucide="layers" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Lotes registrados</span>
 </a>
 <a href="{{ route('inventario.lote') }}" class="btn-soft btn-soft-success">
-    <i class="fas fa-plus"></i><span>Nuevo ingreso</span>
+    <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Nuevo ingreso</span>
 </a>
 @endsection
 
 @section('content')
 <div class="card ui-card container-card my-4">
     <div class="card-header text-center pt-4">
-        <h4 class="mb-1 fw-semibold"><i class="fas fa-receipt me-2 text-primary"></i>Historial de compras</h4>
+        <h4 class="mb-1 fw-semibold"><i data-lucide="receipt" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>Historial de compras</h4>
         <p class="text-muted mb-0 small">Consulta compras pagadas, pendientes y con pagos parciales.</p>
     </div>
     <div class="card-body p-3 p-md-4">
@@ -53,7 +53,7 @@
                 <input name="buscar" value="{{ request('buscar') }}" class="form-control ui-input" placeholder="Producto o comprobante">
             </div>
             <div class="col-2 col-md-auto d-flex gap-1">
-                <a href="{{ route('inventario.compras') }}" class="btn-soft btn-soft-info btn-soft-icon" title="Limpiar"><i class="fas fa-times"></i></a>
+                <a href="{{ route('inventario.compras') }}" class="btn-soft btn-soft-info btn-soft-icon" title="Limpiar"><i data-lucide="x" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></a>
             </div>
         </form>
 
@@ -90,10 +90,10 @@
                             @elseif($estado === 'parcial')<span class="ui-badge ui-badge-warning">Pago parcial</span>
                             @else<span class="ui-badge ui-badge-danger">Pendiente</span>@endif
                         </td>
-                        <td data-label="Detalle" class="text-center"><button type="button" class="btn-soft btn-soft-primary btn-soft-icon btn-sm js-open-movement-detail" title="Ver detalle" aria-label="Ver detalle"><i class="fas fa-eye"></i></button></td>
+                        <td data-label="Detalle" class="text-center"><button type="button" class="btn-soft btn-soft-primary btn-soft-icon btn-sm js-open-movement-detail" title="Ver detalle" aria-label="Ver detalle"><i data-lucide="eye" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></button></td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="text-center text-muted py-5"><i class="fas fa-receipt d-block fs-2 mb-2"></i>No hay compras para los filtros seleccionados.</td></tr>
+                    <tr><td colspan="9" class="text-center text-muted py-5"><i data-lucide="receipt" width="15" height="15" stroke-width="1.85" class="d-block fs-2 mb-2 dz-icon"></i>No hay compras para los filtros seleccionados.</td></tr>
                 @endforelse
                     <tr id="sinResultadosLocales" class="d-none"><td colspan="9" class="text-center text-muted py-4">No se encontraron coincidencias en la tabla.</td></tr>
                 </tbody>
@@ -110,9 +110,6 @@
 </div>
 @endsection
 
-@push('styles')
-<link rel="stylesheet" href="{{ asset('css/movimientos.css') }}?v={{ filemtime(public_path('css/movimientos.css')) }}">
-@endpush
 @push('scripts')
 <script src="{{ asset('js/movimientos.js') }}?v={{ filemtime(public_path('js/movimientos.js')) }}"></script>
 <script>

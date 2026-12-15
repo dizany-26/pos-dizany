@@ -18,9 +18,15 @@
         if (installContainer) installContainer.hidden = true;
     };
 
+    const getAppName = () => {
+        const meta = document.querySelector('meta[name="pwa-app-name"]')?.getAttribute('content');
+        return (meta && meta.trim()) ? meta.trim() : 'Aplicación';
+    };
+
     const ensureInstallButton = () => {
         if (installButton || installationHidden()) return installButton;
 
+        const appName = getAppName();
         installContainer = document.createElement('div');
         installContainer.className = 'pwa-install-prompt';
         installContainer.hidden = true;
@@ -28,7 +34,13 @@
         installButton = document.createElement('button');
         installButton.type = 'button';
         installButton.className = 'pwa-install-button';
-        installButton.innerHTML = '<span aria-hidden="true">↓</span><span>Instalar DIZANY</span>';
+        installButton.textContent = '';
+        const arrow = document.createElement('span');
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '↓';
+        const label = document.createElement('span');
+        label.textContent = `Instalar ${appName}`;
+        installButton.append(arrow, label);
         installButton.addEventListener('click', async () => {
             installPrompt = installPrompt || window.__dizanyInstallPrompt;
             if (!installPrompt) return;
@@ -44,7 +56,7 @@
         const closeButton = document.createElement('button');
         closeButton.type = 'button';
         closeButton.className = 'pwa-install-dismiss';
-        closeButton.setAttribute('aria-label', 'Cerrar invitación para instalar DIZANY');
+        closeButton.setAttribute('aria-label', `Cerrar invitación para instalar ${appName}`);
         closeButton.textContent = '×';
         closeButton.addEventListener('click', () => {
             hideInstallPrompt();

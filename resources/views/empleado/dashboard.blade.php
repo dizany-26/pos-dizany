@@ -1,78 +1,129 @@
 @extends('layouts.app')
 
-@push('styles')
-    <link href="{{ asset('css/empleado-dashboard.css') }}?v={{ filemtime(public_path('css/empleado-dashboard.css')) }}" rel="stylesheet">
-@endpush
-
 @section('header-back')
-<button class="btn-header-back" onclick="history.back()"><i class="fas fa-chevron-left"></i></button>
+<button type="button" class="btn-header-back" onclick="history.back()" aria-label="Volver">
+    <x-ui.icon name="arrow-left" size="16" />
+</button>
 @endsection
 
 @section('header-title', 'Dashboard')
 @section('header-buttons')@endsection
 
 @section('content')
-<div class="employee-dashboard">
-    <section class="employee-hero">
-        <div>
-            <span class="employee-eyebrow">PANEL DE TURNO</span>
-            <h1>Hola, {{ Auth::user()->nombre }}</h1>
-            <p>{{ now()->locale('es')->translatedFormat('l, d \d\e F \d\e Y') }}</p>
-        </div>
-        <div class="employee-shift {{ $caja?->estado === 'abierta' ? 'is-open' : ($caja ? 'is-pending' : 'is-closed') }}">
-            <span class="employee-shift-dot"></span>
-            <div>
-                <strong>{{ $caja?->estado === 'abierta' ? 'Caja abierta' : ($caja ? 'Cierre pendiente' : 'Sin caja asignada') }}</strong>
-                <small>{{ $caja?->abierta_en ? 'Desde '.$caja->abierta_en->format('H:i') : 'Solicita la apertura al administrador' }}</small>
+<div class="d-flex flex-column gap-4">
+    <x-ui.page-header
+        eyebrow="Panel de turno"
+        :title="'Hola, ' . Auth::user()->nombre"
+        :subtitle="now()->locale('es')->translatedFormat('l, d \d\e F \d\e Y')"
+        icon="clock"
+    >
+        <x-slot:actions>
+            @php
+                $shiftVariant = $caja?->estado === 'abierta' ? 'success' : ($caja ? 'warning' : 'secondary');
+                $shiftLabel = $caja?->estado === 'abierta' ? 'Caja abierta' : ($caja ? 'Cierre pendiente' : 'Sin caja asignada');
+            @endphp
+            <div class="d-flex flex-column align-items-end">
+                <x-ui.badge :variant="$shiftVariant">
+                    <x-ui.icon :name="$caja?->estado === 'abierta' ? 'check-circle-2' : 'clock'" size="13" />
+                    <span>{{ $shiftLabel }}</span>
+                </x-ui.badge>
+                <small class="text-muted mt-1">
+                    {{ $caja?->abierta_en ? 'Desde ' . $caja->abierta_en->format('H:i') : 'Solicita la apertura al administrador' }}
+                </small>
             </div>
-        </div>
-    </section>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if(Auth::user()->tienePermiso('ventas'))
-    <section class="employee-stats">
-        <article class="employee-stat employee-stat-blue"><span class="employee-stat-icon"><i class="fas fa-receipt"></i></span><div><small>Ventas realizadas hoy</small><strong>{{ $resumen['cantidad'] }}</strong></div></article>
-        <article class="employee-stat employee-stat-green"><span class="employee-stat-icon"><i class="fas fa-coins"></i></span><div><small>Total vendido por ti</small><strong>S/ {{ number_format($resumen['total'], 2) }}</strong></div></article>
-        <article class="employee-stat employee-stat-amber"><span class="employee-stat-icon"><i class="fas fa-clock"></i></span><div><small>Ventas pendientes</small><strong>{{ $resumen['pendientes'] }}</strong></div></article>
+    <section class="ds-kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+        <x-ui.kpi label="Ventas realizadas hoy" :value="$resumen['cantidad']" meta="Operaciones completadas en turno" icon="receipt" tone="primary" />
+        <x-ui.kpi label="Total vendido por ti" :value="'S/ ' . number_format($resumen['total'], 2)" meta="Acumulado de tu turno" icon="coins" tone="success" />
+        <x-ui.kpi label="Ventas pendientes" :value="$resumen['pendientes']" meta="Por cobrar o cerrar" icon="clock" tone="warning" />
     </section>
     @endif
 
-    <section class="employee-panel">
-        <div class="employee-panel-title"><div><span>ACCESOS RÁPIDOS</span><h2>¿Qué deseas hacer?</h2></div><i class="fas fa-bolt"></i></div>
-        <div class="employee-actions">
+    <x-ui.card title="¿Qué deseas hacer?" subtitle="Accesos rápidos de operación">
+        <div class="ds-quick-actions-grid">
             @if(Auth::user()->tienePermiso('ventas'))
-                <a href="{{ route('ventas.index') }}" class="employee-action employee-action-primary"><i class="fas fa-cash-register"></i><span><strong>Nueva venta</strong><small>Registrar una operación</small></span><i class="fas fa-arrow-right"></i></a>
+                <a href="{{ route('ventas.index') }}" class="ds-quick-tile">
+                    <span class="ds-quick-tile-icon"><x-ui.icon name="shopping-cart" size="20" /></span>
+                    <span class="flex-grow-1 min-w-0">
+                        <strong class="d-block">Nueva venta</strong>
+                        <small class="text-muted">Registrar una operación</small>
+                    </span>
+                    <x-ui.icon name="arrow-right" size="16" class="text-muted" />
+                </a>
             @endif
             @if(Auth::user()->tienePermiso('clientes'))
-                <a href="{{ route('clientes.index') }}" class="employee-action"><i class="fas fa-users"></i><span><strong>Clientes</strong><small>Consultar y registrar</small></span><i class="fas fa-arrow-right"></i></a>
+                <a href="{{ route('clientes.index') }}" class="ds-quick-tile">
+                    <span class="ds-quick-tile-icon"><x-ui.icon name="users" size="20" /></span>
+                    <span class="flex-grow-1 min-w-0">
+                        <strong class="d-block">Clientes</strong>
+                        <small class="text-muted">Consultar y registrar</small>
+                    </span>
+                    <x-ui.icon name="arrow-right" size="16" class="text-muted" />
+                </a>
             @endif
             @if(Auth::user()->tienePermiso('productos'))
-                <a href="{{ route('productos.index') }}" class="employee-action"><i class="fas fa-box-open"></i><span><strong>Productos</strong><small>Consultar stock y precios</small></span><i class="fas fa-arrow-right"></i></a>
+                <a href="{{ route('productos.index') }}" class="ds-quick-tile">
+                    <span class="ds-quick-tile-icon"><x-ui.icon name="package" size="20" /></span>
+                    <span class="flex-grow-1 min-w-0">
+                        <strong class="d-block">Productos</strong>
+                        <small class="text-muted">Consultar stock y precios</small>
+                    </span>
+                    <x-ui.icon name="arrow-right" size="16" class="text-muted" />
+                </a>
             @endif
             @if(Auth::user()->tienePermiso('movimientos'))
-                <a href="{{ route('movimientos.index') }}" class="employee-action"><i class="fas fa-layer-group"></i><span><strong>Mi turno</strong><small>Revisar mis movimientos</small></span><i class="fas fa-arrow-right"></i></a>
+                <a href="{{ route('movimientos.index') }}" class="ds-quick-tile">
+                    <span class="ds-quick-tile-icon"><x-ui.icon name="layers" size="20" /></span>
+                    <span class="flex-grow-1 min-w-0">
+                        <strong class="d-block">Mi turno</strong>
+                        <small class="text-muted">Revisar mis movimientos</small>
+                    </span>
+                    <x-ui.icon name="arrow-right" size="16" class="text-muted" />
+                </a>
             @endif
             @if(Auth::user()->tienePermiso('gastos'))
-                <a href="{{ route('gastos.index') }}" class="employee-action"><i class="fas fa-wallet"></i><span><strong>Registrar gasto</strong><small>Gastos autorizados del turno</small></span><i class="fas fa-arrow-right"></i></a>
+                <a href="{{ route('gastos.index') }}" class="ds-quick-tile">
+                    <span class="ds-quick-tile-icon"><x-ui.icon name="wallet" size="20" /></span>
+                    <span class="flex-grow-1 min-w-0">
+                        <strong class="d-block">Registrar gasto</strong>
+                        <small class="text-muted">Gastos autorizados del turno</small>
+                    </span>
+                    <x-ui.icon name="arrow-right" size="16" class="text-muted" />
+                </a>
             @endif
         </div>
-    </section>
+    </x-ui.card>
 
     @if(Auth::user()->tienePermiso('ventas'))
-    <section class="employee-panel">
-        <div class="employee-panel-title"><div><span>ACTIVIDAD RECIENTE</span><h2>Tus últimas ventas de hoy</h2></div><span class="employee-count">{{ $ultimasVentas->count() }}</span></div>
-        <div class="employee-sales-scroll">
-            <table class="employee-sales-table">
-                <thead><tr><th>#</th><th>Cliente</th><th>Total</th><th>Hora</th></tr></thead>
-                <tbody>
-                    @forelse($ultimasVentas as $venta)
-                        <tr><td><span class="employee-sale-number">#{{ $venta->id }}</span></td><td>{{ $venta->cliente->nombre ?? 'Sin cliente' }}</td><td><strong>S/ {{ number_format($venta->total, 2) }}</strong></td><td>{{ $venta->fecha->format('H:i') }}</td></tr>
-                    @empty
-                        <tr><td colspan="4" class="employee-empty"><i class="fas fa-receipt"></i><span>Aún no registraste ventas hoy.</span></td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </section>
+    <x-ui.card title="Tus últimas ventas de hoy" subtitle="Actividad reciente en tu caja">
+        <x-slot:actions>
+            <x-ui.badge variant="primary">{{ $ultimasVentas->count() }} registradas</x-ui.badge>
+        </x-slot:actions>
+
+        @if($ultimasVentas->isEmpty())
+            <x-ui.empty icon="receipt" title="Aún no registraste ventas hoy" description="Abre Caja POS para registrar tu primera venta del turno." />
+        @else
+            <x-ui.table compact="true">
+                <x-slot:head>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Total</th>
+                        <th class="text-end">Hora</th>
+                    </tr>
+                </x-slot:head>
+                @foreach($ultimasVentas as $venta)
+                    <tr>
+                        <td>{{ $venta->cliente->nombre ?? 'Sin cliente' }}</td>
+                        <td class="fw-bold ds-num">S/ {{ number_format($venta->total, 2) }}</td>
+                        <td class="text-end text-muted ds-num">{{ $venta->fecha->format('H:i') }}</td>
+                    </tr>
+                @endforeach
+            </x-ui.table>
+        @endif
+    </x-ui.card>
     @endif
 </div>
 @endsection

@@ -3,13 +3,12 @@ window.toggleUsuarioPassword = function (button) {
     const input = targetId
         ? document.getElementById(targetId)
         : button.parentElement?.querySelector('input');
-    const icon = button.querySelector('i');
-    if (!input || !icon) return;
+    if (!input) return;
 
     const mostrar = !input.classList.contains('clave-visible');
     input.classList.toggle('clave-visible', mostrar);
-    icon.classList.toggle('fa-eye', !mostrar);
-    icon.classList.toggle('fa-eye-slash', mostrar);
+    button.innerHTML = `<i data-lucide="${mostrar ? 'eye-off' : 'eye'}" width="16" height="16" class="dz-icon" aria-hidden="true"></i>`;
+    window.DizanyUI?.refreshIcons(button);
     button.setAttribute('aria-label', mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña');
 };
 
@@ -118,6 +117,17 @@ document.addEventListener('DOMContentLoaded', function () {
             dropdownCssClass: 'ui-modern-select-dropdown',
             dropdownParent: window.jQuery(document.body)
         });
+        const modal = select.closest('.modal');
+        if (modal) {
+            jquerySelect
+                .off('select2:open.uiModalFocus select2:close.uiModalFocus')
+                .on('select2:open.uiModalFocus', function () {
+                    window.bootstrap?.Modal?.getInstance(modal)?._focustrap?.deactivate();
+                })
+                .on('select2:close.uiModalFocus', function () {
+                    window.bootstrap?.Modal?.getInstance(modal)?._focustrap?.activate();
+                });
+        }
         jquerySelect.val(selectedValue).trigger('change.select2');
     };
 
@@ -518,12 +528,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
             updateNewUserPasswordRequirements();
 
-            togglePasswordButtons.forEach((button) => {
-                const icon = button.querySelector('i');
-                if (icon) {
-                    icon.classList.add('fa-eye');
-                    icon.classList.remove('fa-eye-slash');
-                }
+            document.querySelectorAll('.toggle-password-btn').forEach((button) => {
+                button.innerHTML = '<i data-lucide="eye" width="16" height="16" class="dz-icon" aria-hidden="true"></i>';
+                window.DizanyUI?.refreshIcons(button);
                 button.setAttribute('aria-label', 'Mostrar contraseña');
             });
 
@@ -532,13 +539,21 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     if (formNuevoUsuario) {
-        formNuevoUsuario.addEventListener('submit', () => {
+        formNuevoUsuario.addEventListener('submit', (event) => {
+            if (formNuevoUsuario.dataset.submitting === '1') {
+                event.preventDefault();
+                return;
+            }
             const visible = document.getElementById('nuevo-password-visible');
             const payload = document.getElementById('nuevo-password-payload');
             if (visible && payload) payload.value = visible.value;
+            if (!formNuevoUsuario.checkValidity()) return;
+            formNuevoUsuario.dataset.submitting = '1';
+            if (newUserSubmit) newUserSubmit.disabled = true;
         });
 
         formNuevoUsuario.addEventListener('reset', () => {
+            delete formNuevoUsuario.dataset.submitting;
             window.setTimeout(() => {
                 applyRoleDefaults();
                 updateNewUserPasswordRequirements();
@@ -546,14 +561,35 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    if (formEditarUsuario) {
+        formEditarUsuario.addEventListener('submit', (event) => {
+            if (formEditarUsuario.dataset.submitting === '1') {
+                event.preventDefault();
+                return;
+            }
+            if (!formEditarUsuario.checkValidity()) return;
+            formEditarUsuario.dataset.submitting = '1';
+            const btn = formEditarUsuario.querySelector('[type="submit"]');
+            if (btn) btn.disabled = true;
+        });
+    }
+
     if (changePasswordForm) {
-        changePasswordForm.addEventListener('submit', () => {
+        changePasswordForm.addEventListener('submit', (event) => {
+            if (changePasswordForm.dataset.submitting === '1') {
+                event.preventDefault();
+                return;
+            }
             const visible = document.getElementById('cambiar-clave-visible');
             const payload = document.getElementById('cambiar-clave-payload');
             if (visible && payload) payload.value = visible.value;
+            if (!changePasswordForm.checkValidity()) return;
+            changePasswordForm.dataset.submitting = '1';
+            if (changePasswordSubmit) changePasswordSubmit.disabled = true;
         });
 
         document.getElementById('modalCambiarClave')?.addEventListener('show.bs.modal', () => {
+            delete changePasswordForm.dataset.submitting;
             const visible = document.getElementById('cambiar-clave-visible');
             const payload = document.getElementById('cambiar-clave-payload');
             const toggle = document.querySelector('#modalCambiarClave .toggle-password-btn');
@@ -563,9 +599,8 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             if (payload) payload.value = '';
             if (toggle) {
-                const icon = toggle.querySelector('i');
-                icon?.classList.add('fa-eye');
-                icon?.classList.remove('fa-eye-slash');
+                toggle.innerHTML = '<i data-lucide="eye" width="16" height="16" class="dz-icon" aria-hidden="true"></i>';
+                window.DizanyUI?.refreshIcons(toggle);
                 toggle.setAttribute('aria-label', 'Mostrar contraseña');
             }
             updateChangePasswordRequirements();
@@ -601,9 +636,11 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!item) return;
 
             item.classList.toggle('is-valid', isValid);
-            const icon = item.querySelector('i');
-            icon?.classList.toggle('fa-circle', !isValid);
-            icon?.classList.toggle('fa-circle-check', isValid);
+            const iconHolder = item.querySelector('i, svg');
+            if (iconHolder) {
+                iconHolder.outerHTML = `<i data-lucide="${isValid ? 'check-circle-2' : 'alert-circle'}" width="14" height="14" class="dz-icon" aria-hidden="true"></i>`;
+                window.DizanyUI?.refreshIcons(item);
+            }
         });
 
         if (submitButton) submitButton.disabled = !allValid;
@@ -622,12 +659,17 @@ document.addEventListener('DOMContentLoaded', function () {
             const dni = button.getAttribute('data-dni');
             const email = button.getAttribute('data-email');
             const rol = button.getAttribute('data-rol');
+            const activo = button.getAttribute('data-activo');
             const permisos = JSON.parse(button.getAttribute('data-permisos') || '[]');
 
             modalEditarUsuario.querySelector('#editar-id').value = id;
             modalEditarUsuario.querySelector('#editar-nombre').value = nombre;
             modalEditarUsuario.querySelector('#editar-dni').value = dni;
             modalEditarUsuario.querySelector('#editar-email').value = email;
+            const activoSwitch = modalEditarUsuario.querySelector('#editar-activo');
+            if (activoSwitch) {
+                activoSwitch.checked = activo !== '0';
+            }
             if (editarRolSelect) {
                 editarRolSelect.value = rol;
                 if (window.jQuery?.fn?.select2 && editarRolSelect.classList.contains('select2-hidden-accessible')) {

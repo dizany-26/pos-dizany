@@ -62,7 +62,8 @@ document.addEventListener('DOMContentLoaded', () => {
             setStatus(error.message || 'No se pudo consultar el RUC.', 'danger');
         } finally {
             queryButton.disabled = false;
-            queryButton.innerHTML = '<i class="fas fa-search me-1"></i>Consultar';
+            queryButton.innerHTML = '<i data-lucide="search" width="14" height="14" class="dz-icon me-1"></i>Consultar';
+            window.DizanyUI?.refreshIcons(queryButton);
         }
     });
 });

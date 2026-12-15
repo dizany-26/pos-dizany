@@ -1,0 +1,173 @@
+/* ==========================================================================
+   DIZANY SaaS — shadcn/ui Adapted Design Token & Blade Primitive Layer
+   Zero React / Zero Radix runtime. Pure CSS variables + composable classes
+   designed for Laravel Blade + Vite + light/dark isolation.
+   ========================================================================== */
+
+:root,
+:root[data-theme='light'] {
+    --dz-bg: #e5ebf3;
+    --dz-fg: #1e293b;
+    --dz-card: #f4f7fb;
+    --dz-card-fg: #1e293b;
+    --dz-popover: #f8fafd;
+    --dz-popover-fg: #1e293b;
+    --dz-primary: #2563eb;
+    --dz-primary-fg: #ffffff;
+    --dz-secondary: #dde5f0;
+    --dz-secondary-fg: #1e293b;
+    --dz-muted: #eaeff6;
+    --dz-muted-fg: #516176;
+    --dz-accent: #dfe9fa;
+    --dz-accent-fg: #1d4ed8;
+    --dz-destructive: #dc2626;
+    --dz-destructive-fg: #ffffff;
+    --dz-border: #c1cde0;
+    --dz-input: #9fb1ca;
+    --dz-ring: #2563eb;
+    --dz-radius: 0.75rem;
+}
+
+:root[data-theme='dark'] {
+    --dz-bg: #070d19;
+    --dz-fg: #f1f5f9;
+    --dz-card: #0e1729;
+    --dz-card-fg: #f1f5f9;
+    --dz-popover: #111c33;
+    --dz-popover-fg: #f1f5f9;
+    --dz-primary: #3b82f6;
+    --dz-primary-fg: #ffffff;
+    --dz-secondary: #17233b;
+    --dz-secondary-fg: #e2e8f0;
+    --dz-muted: #142038;
+    --dz-muted-fg: #94a3b8;
+    --dz-accent: rgba(59, 130, 246, 0.16);
+    --dz-accent-fg: #93c5fd;
+    --dz-destructive: #ef4444;
+    --dz-destructive-fg: #ffffff;
+    --dz-border: #223352;
+    --dz-input: #2c4166;
+    --dz-ring: #60a5fa;
+}
+
+.dz-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+.dz-card {
+    background-color: var(--dz-card);
+    color: var(--dz-card-fg);
+    border: 1px solid var(--dz-border);
+    border-radius: calc(var(--dz-radius) + 4px);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.dz-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--dz-radius);
+    border: 1px solid transparent;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dz-btn:focus-visible {
+    outline: 2px solid var(--dz-ring);
+    outline-offset: 2px;
+}
+
+.dz-btn-default {
+    background-color: var(--dz-primary);
+    color: var(--dz-primary-fg);
+}
+
+.dz-btn-default:hover {
+    filter: brightness(1.06);
+}
+
+.dz-btn-secondary {
+    background-color: var(--dz-secondary);
+    color: var(--dz-secondary-fg);
+    border-color: var(--dz-border);
+}
+
+.dz-btn-outline {
+    background-color: transparent;
+    color: var(--dz-fg);
+    border-color: var(--dz-border);
+}
+
+.dz-btn-outline:hover {
+    background-color: var(--dz-secondary);
+}
+
+.dz-btn-ghost {
+    background-color: transparent;
+    color: var(--dz-muted-fg);
+}
+
+.dz-btn-ghost:hover {
+    background-color: var(--dz-secondary);
+    color: var(--dz-fg);
+}
+
+.dz-btn-destructive {
+    background-color: var(--dz-destructive);
+    color: var(--dz-destructive-fg);
+}
+
+.dz-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.dz-badge-secondary {
+    background-color: var(--dz-secondary);
+    color: var(--dz-secondary-fg);
+    border-color: var(--dz-border);
+}
+
+.dz-badge-accent {
+    background-color: var(--dz-accent);
+    color: var(--dz-accent-fg);
+}
+
+.dz-separator {
+    height: 1px;
+    width: 100%;
+    background-color: var(--dz-border);
+    border: 0;
+}
+
+.dz-kbd {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.4rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--dz-border);
+    background-color: var(--dz-muted);
+    color: var(--dz-muted-fg);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+}

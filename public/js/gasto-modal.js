@@ -15,7 +15,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     modal.addEventListener('show.bs.modal', () => {
-        if (!fecha.value) fecha.value = fechaLocalActual();
+        const valorInicial = fecha.value || fechaLocalActual();
+        if (!fecha.value) fecha.value = valorInicial;
+        if (fecha._flatpickr) fecha._flatpickr.setDate(valorInicial, false);
         errorBox.classList.add('d-none');
         errorBox.textContent = '';
     });
@@ -29,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (!form.reportValidity()) return;
+        if (submitButton.disabled || !form.reportValidity()) return;
         submitButton.disabled = true;
         errorBox.classList.add('d-none');
 
@@ -47,7 +49,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             bootstrap.Modal.getOrCreateInstance(modal).hide();
             form.reset();
-            fecha.value = fechaLocalActual();
+            const nuevaFecha = fechaLocalActual();
+            fecha.value = nuevaFecha;
+            if (fecha._flatpickr) fecha._flatpickr.setDate(nuevaFecha, false);
             if (enListaGastos) {
                 window.location.reload();
             } else if (window.Swal) {

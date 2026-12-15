@@ -1,9 +1,5 @@
 @extends('layouts.app')
 
-@push('styles')
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<link href="{{ asset('css/crear_productos.css') }}?v={{ filemtime(public_path('css/crear_productos.css')) }}" rel="stylesheet" />
-@endpush
 
 {{-- BOTÓN ATRÁS --}}
 @section('header-back')
@@ -14,11 +10,11 @@
 
 @if($from === 'lotes')
     <a href="{{ route('inventario.lote') }}" class="btn-header-back">
-        <i class="fas fa-arrow-left"></i>
+        <i data-lucide="arrow-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
     </a>
 @else
     <button class="btn-header-back" onclick="history.back()">
-        <i class="fas fa-arrow-left"></i>
+        <i data-lucide="arrow-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
     </button>
 @endif
 
@@ -41,7 +37,7 @@ Nuevo Producto
 
     <div class="card-header text-center pt-4">
         <h4 class="mb-0 fw-semibold">
-            <i class="fas fa-box-open me-2 text-primary"></i> Nuevo Producto
+            <i data-lucide="package" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i> Nuevo Producto
         </h4>
     </div>
 
@@ -80,7 +76,7 @@ Nuevo Producto
                             id="btnEscanearCodigo"
                             title="Escanear código de barras"
                             aria-label="Escanear código de barras con cámara">
-                            <i class="fas fa-barcode"></i>
+                            <i data-lucide="barcode" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                         </button>
                     </div>
 
@@ -121,10 +117,10 @@ Nuevo Producto
 
                 {{-- ================= PRESENTACIONES ================= --}}
                 <div class="col-12 mt-2">
-                    <div class="ui-section-box p-3 rounded-4 border bg-white">
+                    <div class="ui-section-box">
 
                         <div class="ui-section-title mb-2">
-                            <i class="fas fa-layer-group me-2 text-primary"></i>
+                            <i data-lucide="layers" width="15" height="15" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>
                             Presentaciones
                         </div>
 
@@ -139,12 +135,12 @@ Nuevo Producto
 
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" id="chk_paquete">
-                                <label class="form-check-label">Paquete</label>
+                                <label class="form-check-label" for="chk_paquete">Paquete</label>
                             </div>
 
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" id="chk_caja">
-                                <label class="form-check-label">Caja</label>
+                                <label class="form-check-label" for="chk_caja">Caja</label>
                             </div>
 
                         </div>
@@ -203,7 +199,7 @@ Nuevo Producto
                             data-bs-toggle="modal"
                             data-bs-target="#modalNuevaCategoria"
                             title="Nueva categoría">
-                            <i class="fas fa-plus"></i>
+                            <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                         </button>
                     </label>
                     <select name="categoria_id" id="categoria_id" class="form-select ui-input">
@@ -224,7 +220,7 @@ Nuevo Producto
                             data-bs-toggle="modal"
                             data-bs-target="#modalNuevaMarca"
                             title="Nueva marca">
-                            <i class="fas fa-plus"></i>
+                            <i data-lucide="plus" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                         </button>
                     </label>
                     <select name="marca_id" id="marca_id" class="form-select ui-input">
@@ -320,11 +316,11 @@ Nuevo Producto
 
                     <div class="barcode-camera-controls">
                         <label class="barcode-camera-select-wrap d-none" id="barcodeCameraSelectWrap">
-                            <span><i class="fas fa-camera-rotate"></i> Cámara</span>
+                            <span><i data-lucide="camera" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Cámara</span>
                             <select id="barcodeCameraSelect" class="form-select"></select>
                         </label>
                         <label class="barcode-zoom-control d-none" id="barcodeZoomControl">
-                            <span><i class="fas fa-search-plus"></i> Zoom <b id="barcodeZoomValue">1.0×</b></span>
+                            <span><i data-lucide="search" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Zoom <b id="barcodeZoomValue">1.0×</b></span>
                             <input type="range" id="barcodeZoomRange" min="1" max="3" step="0.1" value="1">
                         </label>
                     </div>
@@ -335,7 +331,7 @@ Nuevo Producto
                             id="btnBarcodeTorch"
                             title="Encender o apagar linterna"
                             aria-label="Encender o apagar linterna">
-                            <i class="fas fa-lightbulb"></i>
+                            <i data-lucide="zap" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Linterna</span>
                         </button>
 
@@ -344,7 +340,7 @@ Nuevo Producto
                             id="btnBarcodeZoom"
                             title="Activar modo macro"
                             aria-label="Activar modo macro">
-                            <i class="fas fa-search-plus"></i>
+                            <i data-lucide="search" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Código pequeño</span>
                         </button>
 
@@ -353,7 +349,7 @@ Nuevo Producto
                             id="btnBarcodePhoto"
                             title="Tomar una foto o elegir una imagen"
                             aria-label="Escanear código desde una fotografía">
-                            <i class="fas fa-camera"></i>
+                            <i data-lucide="camera" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Usar foto</span>
                         </button>
                         <input type="file" id="barcodePhotoInput" accept="image/*" capture="environment" hidden>
@@ -361,7 +357,7 @@ Nuevo Producto
 
                     <div class="barcode-fallback-actions d-none" id="barcodeFallbackActions">
                         <button type="button" class="btn-soft btn-soft-primary barcode-fallback-btn" id="btnEscanerExterno">
-                            <i class="fas fa-barcode"></i>
+                            <i data-lucide="barcode" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             Escanear con app externa
                         </button>
                     </div>
@@ -477,14 +473,29 @@ Nuevo Producto
         const nombre = document.getElementById('nombre');
         const descripcion = document.getElementById('descripcion');
 
+        const actualizarSinMoverCursor = function (campo, transformar) {
+            const inicio = campo.selectionStart;
+            const fin = campo.selectionEnd;
+            const valorNormalizado = transformar(campo.value);
+
+            if (campo.value !== valorNormalizado) {
+                campo.value = valorNormalizado;
+                if (document.activeElement === campo && inicio !== null && fin !== null) {
+                    campo.setSelectionRange(inicio, fin);
+                }
+            }
+        };
+
         const normalizarNombre = function () {
-            nombre.value = nombre.value.toLocaleUpperCase('es-PE');
+            actualizarSinMoverCursor(nombre, valor => valor.toLocaleUpperCase('es-PE'));
         };
 
         const normalizarDescripcion = function () {
-            const texto = descripcion.value.toLocaleLowerCase('es-PE');
-            descripcion.value = texto.replace(/\p{L}/u, function (letra) {
-                return letra.toLocaleUpperCase('es-PE');
+            actualizarSinMoverCursor(descripcion, function (valor) {
+                const texto = valor.toLocaleLowerCase('es-PE');
+                return texto.replace(/\p{L}/u, function (letra) {
+                    return letra.toLocaleUpperCase('es-PE');
+                });
             });
         };
 

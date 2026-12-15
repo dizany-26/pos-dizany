@@ -86,7 +86,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 setStatus(error.message, 'error');
             } finally {
                 queryButton.disabled = duplicated;
-                queryButton.innerHTML = '<i class="fas fa-search"></i><span>Consultar</span>';
+                queryButton.innerHTML = '<i data-lucide="search" width="15" height="15" class="dz-icon"></i><span>Consultar</span>';
+                window.DizanyUI?.refreshIcons(queryButton);
             }
         };
 

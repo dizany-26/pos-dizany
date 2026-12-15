@@ -9,25 +9,47 @@ document.addEventListener("DOMContentLoaded", () => {
     // ============================
     const tipoComprobanteSelect = document.getElementById("tipo_comprobante");
     const estadoPagoSelect      = document.getElementById("estado_pago");
-    const formatoSelect         = document.getElementById("formato_pdf");
 
     const inputPaga  = document.getElementById("vuelto-paga");
     const inputTotal = document.getElementById("vuelto-total-venta");
 
-    const btnConfirmar3 = document.getElementById("btn-confirmar-venta");
-    const btnConfirmarDirecto =
-        document.getElementById("btn-confirmar-venta-directo");
+    const btnConfirmar = document.getElementById("btn-confirmar-venta");
 
     const btnImprimir  = document.getElementById("btnImprimir");
     const btnDescargar = document.getElementById("btn-descargar");
     const btnNuevaVenta = document.getElementById("btnNuevaVenta");
+    const postSaleCode = document.getElementById("post-sale-code");
+    const postSaleTotal = document.getElementById("post-sale-total");
 
     const modalVentaExitosaElement =
         document.getElementById("modalVentaExitosa");
+    if (modalVentaExitosaElement && modalVentaExitosaElement.parentElement !== document.body) {
+        document.body.appendChild(modalVentaExitosaElement);
+    }
 
     let modalVentaExitosa = null;
     let ventaEnProceso = false;
     let ventaPendienteDeReinicio = false;
+    let ultimaVentaRegistrada = null;
+    let formatoPostVentaActual = "a4";
+
+    const POST_SALE_FORMATS = {
+        a4: {
+            sufijo: "A4",
+            etiqueta: "A4",
+            urlKey: "comprobante_a4_url",
+        },
+        ticket_80: {
+            sufijo: "Ticket80",
+            etiqueta: "Ticket 80 mm",
+            urlKey: "comprobante_ticket_80_url",
+        },
+        ticket_50: {
+            sufijo: "Ticket50",
+            etiqueta: "Ticket 50 mm",
+            urlKey: "comprobante_ticket_50_url",
+        },
+    };
 
     if (modalVentaExitosaElement && window.bootstrap) {
         modalVentaExitosa =
@@ -37,9 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function mostrarProcesandoVenta(procesando) {
         ventaEnProceso = procesando;
 
-        [btnConfirmar3, btnConfirmarDirecto].forEach(button => {
-            if (button) button.disabled = procesando;
-        });
+        if (btnConfirmar) btnConfirmar.disabled = procesando;
 
         if (procesando) {
             Swal.fire({
@@ -108,25 +128,70 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ============================
-    // BOTONES COMPROBANTE
+    // BOTONES COMPROBANTE POST-VENTA
     // ============================
-    function configurarBotonesComprobante(data) {
+    function normalizarFormatoPostVenta(formato) {
+        return Object.prototype.hasOwnProperty.call(POST_SALE_FORMATS, formato)
+            ? formato
+            : "a4";
+    }
 
-        if (btnImprimir && data.pdf_url) {
-            btnImprimir.href = data.pdf_url;
+    function obtenerConfigFormatoPostVenta(data, formato) {
+        const normalized = normalizarFormatoPostVenta(formato);
+        const meta = POST_SALE_FORMATS[normalized];
+        const baseUrl = data?.[meta.urlKey]
+            || (data?.venta_id ? `/ventas/${data.venta_id}/comprobante?formato=${normalized}` : (data?.pdf_url || "#"));
+        const downloadUrl = baseUrl !== "#" && baseUrl.includes("/comprobante")
+            ? `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}download=1`
+            : (data?.nombre_archivo ? `/storage/comprobantes/${data.nombre_archivo}` : baseUrl);
+        const codigo = data?.comprobante || [data?.serie, data?.correlativo].filter(Boolean).join("-") || "comprobante";
+
+        return {
+            formato: normalized,
+            sufijo: meta.sufijo,
+            etiqueta: meta.etiqueta,
+            baseUrl,
+            downloadUrl,
+            fileName: `${codigo}-${meta.sufijo}.pdf`,
+        };
+    }
+
+    function aplicarFormatoPostVenta(formato) {
+        const data = ultimaVentaRegistrada;
+        if (!data) return;
+
+        const cfg = obtenerConfigFormatoPostVenta(data, formato);
+        formatoPostVentaActual = cfg.formato;
+
+        document.querySelectorAll(".post-sale-format-btn").forEach(btn => {
+            const active = btn.dataset.postFormat === cfg.formato;
+            btn.classList.toggle("is-active", active);
+            btn.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+
+        if (btnImprimir) {
+            btnImprimir.href = cfg.baseUrl;
             btnImprimir.target = "_blank";
         }
 
         if (btnDescargar) {
-            if (data.nombre_archivo) {
-                btnDescargar.href =
-                    `/storage/comprobantes/${data.nombre_archivo}`;
-                btnDescargar.download = data.nombre_archivo;
-            } else if (data.pdf_url) {
-                btnDescargar.href = data.pdf_url;
-                btnDescargar.download = "";
-            }
+            btnDescargar.href = cfg.downloadUrl;
+            btnDescargar.download = cfg.fileName;
         }
+    }
+
+    function configurarBotonesComprobante(data) {
+        ultimaVentaRegistrada = data;
+
+        const codigo = data.comprobante || [data.serie, data.correlativo].filter(Boolean).join("-") || "—";
+        const total = Number(data.total ?? 0);
+
+        if (postSaleCode) postSaleCode.textContent = codigo;
+        if (postSaleTotal) {
+            postSaleTotal.textContent = `S/ ${typeof formatPrecioDinamico === "function" ? formatPrecioDinamico(total) : total.toFixed(2)}`;
+        }
+
+        aplicarFormatoPostVenta("a4");
     }
 
     // ============================
@@ -153,10 +218,15 @@ document.addEventListener("DOMContentLoaded", () => {
             return mostrarAlerta("No hay productos en la venta.");
         }
 
+        if (typeof validarStockVentaActiva === "function" && !validarStockVentaActiva()) {
+            return;
+        }
+
         const tipoComprobante =
             tipoComprobanteSelect?.value || "boleta";
 
-        const documento = v.cliente?.documento || "";
+        const documento = (v.cliente?.documento || "").trim();
+        const razon = (v.cliente?.razon || "").trim();
         const clienteModo = v.cliente_modo || (documento ? "con_documento" : "sin_documento");
         const tipoDocumento = v.tipo_documento || (documento.length === 11 ? "ruc" : "dni");
         const informacionAdicional = (v.informacion_adicional || "").trim();
@@ -165,17 +235,25 @@ document.addEventListener("DOMContentLoaded", () => {
         const hora  = document.getElementById("hora_actual")?.value;
 
         const estadoPago =
-            estadoPagoSelect?.value || "pagado";
+            (estadoPagoSelect?.value || "pagado").toLowerCase();
 
-        const metodoPago = v.metodo_pago || "";
-        const formato = v.formato_pdf || formatoSelect?.value || "a4";
+        const metodoPago = (v.metodo_pago || "").trim();
+        const formato = "a4";
 
         if (tipoComprobante === "factura" && (tipoDocumento !== "ruc" || documento.length !== 11 || !v.cliente?.id)) {
+            document.getElementById("step2-cliente-disclosure")?.setAttribute("open", "");
             return mostrarAlerta("La factura requiere seleccionar un cliente registrado con RUC de 11 dígitos.");
         }
 
-        if (clienteModo === "con_documento" && (!documento || !v.cliente?.id)) {
+        if (clienteModo === "con_documento" && (!documento || !razon || !v.cliente?.id || v.cliente?.no_guardado)) {
+            document.getElementById("step2-cliente-disclosure")?.setAttribute("open", "");
             return mostrarAlerta("Consulta y guarda el cliente antes de confirmar la venta.");
+        }
+
+        const dueDate = v.credit_due_date || document.getElementById("credito-vencimiento")?.value || "";
+        if (["credito", "pendiente"].includes(estadoPago) && !dueDate) {
+            document.getElementById("credito-vencimiento")?.focus();
+            return mostrarAlerta("Selecciona la fecha de vencimiento para continuar.");
         }
 
         // ============================
@@ -185,6 +263,9 @@ document.addEventListener("DOMContentLoaded", () => {
         let pagos = [];
 
         if (estadoPago === "pagado") {
+            if (!metodoPago) {
+                return mostrarAlerta("Debes seleccionar un método de pago.");
+            }
             if (metodoPago === "mixto") {
                 try {
                     pagos = window.obtenerPagosMixtos?.() || [];
@@ -198,6 +279,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     ? total
                     : parseFloat(efectivoTexto);
                 if (!Number.isFinite(efectivoRecibido) || efectivoRecibido < total) {
+                    inputPaga?.focus();
                     return mostrarAlerta(
                         "El efectivo recibido no puede ser menor al total de la venta."
                     );
@@ -208,15 +290,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 montoPagado = total;
                 pagos = [{ metodo_pago: metodoPago, monto: total, efectivo_recibido: null }];
             }
-
-            if (metodoPago === "efectivo" && pagos[0].efectivo_recibido < total) {
-                return mostrarAlerta(
-                    "El efectivo recibido no puede ser menor al total de la venta."
-                );
-            }
         } else if (estadoPago === "credito") {
-            montoPagado = parseFloat(inputPaga?.value || 0);
+            const rawAdelanto = String(inputPaga?.value || "").trim();
+            montoPagado = rawAdelanto === "" ? 0 : parseFloat(rawAdelanto);
+            if (!Number.isFinite(montoPagado) || montoPagado < 0) {
+                inputPaga?.focus();
+                return mostrarAlerta("Ingresa un adelanto válido.");
+            }
             if (montoPagado > 0) {
+                if (!metodoPago) {
+                    return mostrarAlerta("Debes seleccionar un método de pago para el adelanto.");
+                }
                 pagos = [{
                     metodo_pago: metodoPago,
                     monto: Math.min(montoPagado, total),
@@ -544,9 +628,11 @@ function reiniciarDespuesDeVenta() {
     // ============================
     // EVENTOS
     // ============================
-    btnConfirmar3?.addEventListener("click", registrarVenta);
-    btnConfirmarDirecto?.addEventListener("click", registrarVenta);
+    btnConfirmar?.addEventListener("click", registrarVenta);
     btnNuevaVenta?.addEventListener("click", continuarVendiendo);
+    document.querySelectorAll(".post-sale-format-btn").forEach(btn => {
+        btn.addEventListener("click", () => aplicarFormatoPostVenta(btn.dataset.postFormat));
+    });
     modalVentaExitosaElement?.addEventListener(
         "hidden.bs.modal",
         reiniciarDespuesDeVenta

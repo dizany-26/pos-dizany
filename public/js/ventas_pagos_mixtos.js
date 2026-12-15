@@ -88,7 +88,7 @@
     window.prepararPagoMixto = function (total) {
         const ui = elementos();
         document.getElementById("vuelto-total-venta").value = Number(total || 0).toFixed(2);
-        document.getElementById("step3-titulo").textContent = "Distribuye el pago de la venta";
+        document.getElementById("checkout-dynamic-panel")?.classList.remove("d-none");
         ui.legacyPago?.classList.add("d-none");
         ui.legacyResultado?.classList.add("d-none");
         ui.wrap?.classList.remove("d-none");

@@ -2,7 +2,7 @@
 
 @section('header-back')
 <button class="btn-header-back" onclick="history.back()">
-    <i class="fas fa-arrow-left"></i>
+    <i data-lucide="arrow-left" width="16" height="16" stroke-width="1.85" class="dz-icon"></i>
 </button>
 @endsection
 
@@ -12,20 +12,19 @@ Catálogo
 
 @section('header-buttons')
 <a href="{{ route('catalogo') }}" target="_blank" class="btn-gasto">
-    <i class="fas fa-eye"></i>
+    <i data-lucide="eye" width="16" height="16" stroke-width="1.85" class="dz-icon"></i>
     <span class="btn-text">Ver catálogo</span>
 </a>
 @endsection
 
 @section('content')
-<link rel="stylesheet" href="{{ asset('css/catalogo-admin.css') }}?v={{ filemtime(public_path('css/catalogo-admin.css')) }}">
 
 @include('catalogo.admin._tabs')
 
 <div class="card ui-card container-card my-4 catalogo-admin-panel">
     <div class="card-header text-center pt-4">
         <h4 class="mb-0 fw-semibold">
-            <i class="fas fa-store me-2 text-primary"></i>
+            <i data-lucide="store" width="16" height="16" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>
             Panel de Catálogo
         </h4>
         <p class="catalogo-admin-subtitle mb-0 mt-2">
@@ -34,38 +33,12 @@ Catálogo
     </div>
 
     <div class="card-body px-4 pb-4">
-        <div class="row g-3 mb-4">
-            <div class="col-12 col-md-6 col-xl-3">
-                <div class="catalogo-kpi kpi-status">
-                    <div class="kpi-label">Productos visibles</div>
-                    <div class="kpi-value">{{ $productosVisibles }}</div>
-                    <span class="ui-badge ui-badge-success">En catálogo</span>
-                </div>
-            </div>
-            <div class="col-12 col-md-6 col-xl-3">
-                <div class="catalogo-kpi kpi-config">
-                    <div class="kpi-label">Productos ocultos</div>
-                    <div class="kpi-value">{{ $productosOcultos }}</div>
-                    <span class="ui-badge ui-badge-warning">Por revisar</span>
-                </div>
-            </div>
-            <div class="col-12 col-md-6 col-xl-3">
-                <div class="catalogo-kpi kpi-products">
-                    <div class="kpi-label">Categorías públicas</div>
-                    <div class="kpi-value">{{ $categoriasPublicas }}</div>
-                    <span class="ui-badge ui-badge-secondary">Con productos</span>
-                </div>
-            </div>
-            <div class="col-12 col-md-6 col-xl-3">
-                <div class="catalogo-kpi kpi-visibility">
-                    <div class="kpi-label">Configuración completada</div>
-                    <div class="kpi-value">{{ $porcentajeConfig }}%</div>
-                    <span class="ui-badge {{ $porcentajeConfig >= 75 ? 'ui-badge-success' : 'ui-badge-warning' }}">
-                        {{ $porcentajeConfig >= 75 ? 'Óptimo' : 'Pendiente' }}
-                    </span>
-                </div>
-            </div>
-        </div>
+        <section class="ds-kpi-grid mb-4">
+            <x-ui.kpi label="Productos visibles" :value="$productosVisibles" meta="Publicados en catálogo" icon="eye" tone="success" />
+            <x-ui.kpi label="Productos ocultos" :value="$productosOcultos" meta="Por revisar o activar" icon="eye-off" tone="warning" />
+            <x-ui.kpi label="Categorías públicas" :value="$categoriasPublicas" meta="Con productos activos" icon="tags" tone="primary" />
+            <x-ui.kpi label="Configuración completada" :value="$porcentajeConfig . '%'" :meta="$porcentajeConfig >= 75 ? 'Óptimo' : 'Pendiente'" icon="sliders-horizontal" :tone="$porcentajeConfig >= 75 ? 'success' : 'warning'" />
+        </section>
 
         <div class="row g-3">
             <div class="col-12 col-lg-7">
@@ -125,13 +98,13 @@ Catálogo
                     </div>
                     <div class="card-body d-grid gap-2">
                         <a href="{{ route('catalogo.admin.config') }}" class="btn-soft btn-soft-primary w-100 justify-content-center">
-                            <i class="fas fa-cog"></i> Configurar catálogo
+                            <i data-lucide="settings" width="16" height="16" stroke-width="1.85" class="dz-icon"></i> Configurar catálogo
                         </a>
                         <a href="{{ route('productos.index') }}" class="btn-soft btn-soft-success w-100 justify-content-center">
-                            <i class="fas fa-box-open"></i> Gestionar productos
+                            <i data-lucide="package" width="16" height="16" stroke-width="1.85" class="dz-icon"></i> Gestionar productos
                         </a>
                         <a href="{{ route('catalogo') }}" target="_blank" class="btn-soft btn-soft-info w-100 justify-content-center">
-                            <i class="fas fa-external-link-alt"></i> Ver catálogo público
+                            <i data-lucide="external-link" width="16" height="16" stroke-width="1.85" class="dz-icon"></i> Ver catálogo público
                         </a>
 
                         <div class="catalogo-note mt-2">

@@ -1,13 +1,16 @@
 (() => {
     const storageKey = 'dizany_catalog_cart_v1';
-    const themeStorageKey = 'dizany-catalog-theme';
+    const rootEl = document.documentElement;
+    const themeStorageKey = rootEl.dataset.catalogThemeKey || 'dizany-catalog-theme:default';
+    const catalogEmpresaId = rootEl.dataset.catalogEmpresaId || 'default';
     const themeToggle = document.querySelector('[data-catalog-theme-toggle]');
     const themeColor = document.querySelector('meta[name="theme-color"]');
 
     function applyCatalogTheme(theme) {
         const selected = theme === 'dark' ? 'dark' : 'light';
         const isDark = selected === 'dark';
-        document.documentElement.setAttribute('data-catalog-theme', selected);
+        rootEl.setAttribute('data-catalog-theme', selected);
+        rootEl.setAttribute('data-theme-context', 'catalog');
         localStorage.setItem(themeStorageKey, selected);
         themeColor?.setAttribute('content', isDark ? '#07162b' : '#ffffff');
         if (themeToggle) {
@@ -15,6 +18,14 @@
             themeToggle.setAttribute('aria-label', isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
             themeToggle.setAttribute('title', isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
         }
+        document.dispatchEvent(new CustomEvent('dizany:catalog-theme-changed', {
+            detail: {
+                theme: selected,
+                context: 'catalog',
+                empresaId: catalogEmpresaId,
+                storageKey: themeStorageKey,
+            },
+        }));
     }
 
     applyCatalogTheme(localStorage.getItem(themeStorageKey));
@@ -119,8 +130,6 @@
         scheduleCarousel();
     };
 
-    carousel?.querySelector('[data-carousel-prev]')?.addEventListener('click', () => showCarouselSlide(carouselIndex - 1, true));
-    carousel?.querySelector('[data-carousel-next]')?.addEventListener('click', () => showCarouselSlide(carouselIndex + 1, true));
     carouselDots.forEach(dot => dot.addEventListener('click', () => showCarouselSlide(Number(dot.dataset.carouselDot), true)));
     carousel?.addEventListener('mouseenter', pauseCarousel);
     carousel?.addEventListener('mouseleave', resumeCarousel);
@@ -175,19 +184,57 @@
 
     const products = [...document.querySelectorAll('[data-product]')];
     const catalogSidebar = document.querySelector('[data-catalog-sidebar]');
-    const categoryToggle = document.querySelector('[data-toggle-categories]');
-    const categoryDropdown = document.getElementById('categoryFilter');
+    const categoriesDropdown = document.querySelector('[data-categories-dropdown]');
+    const categoriesTrigger = document.querySelector('[data-categories-trigger]');
+    const categoriesTriggerLabel = document.querySelector('[data-categories-trigger-label]');
+    const categoriesPanel = document.querySelector('[data-categories-panel]');
+    const detailSelectBox = document.querySelector('[data-detail-select]');
+    const detailSelectNative = detailSelectBox?.querySelector('[data-detail-presentation]');
+    const detailSelectTrigger = detailSelectBox?.querySelector('[data-detail-select-trigger]');
+    const detailSelectLabel = detailSelectBox?.querySelector('[data-detail-select-label]');
+    const detailSelectMenu = detailSelectBox?.querySelector('[data-detail-select-menu]');
     const drawer = document.querySelector('[data-cart-drawer]');
     const itemsBox = document.querySelector('[data-cart-items]');
     const emptyBox = document.querySelector('[data-cart-empty]');
     const summary = document.querySelector('[data-cart-summary]');
     const data = document.getElementById('catalogData');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchButton = document.querySelector('[data-clear-search]');
     let category = 'all';
     let cart = [];
     let modalProduct = null;
     let modalQuantity = 1;
     let detailQuantity = 1;
     const igvPercent = Math.max(0, Number(data?.dataset.igv || 0));
+
+    const closeDetailSelect = (restoreFocus = false) => {
+        if (!detailSelectMenu || detailSelectMenu.hidden) return;
+        detailSelectMenu.hidden = true;
+        detailSelectMenu.classList.remove('open-up');
+        detailSelectBox?.classList.remove('is-open');
+        detailSelectTrigger?.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) detailSelectTrigger?.focus();
+    };
+
+    const closeCategoriesMenu = (restoreFocus = false) => {
+        if (!categoriesPanel || categoriesPanel.hidden) return;
+        categoriesPanel.hidden = true;
+        categoriesTrigger?.classList.remove('is-open');
+        categoriesTrigger?.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) categoriesTrigger?.focus();
+    };
+
+    const syncCategoryTriggerState = () => {
+        if (!categoriesTrigger || !categoriesTriggerLabel) return;
+        const hasSelection = category !== 'all';
+        categoriesTrigger.classList.toggle('has-active-selection', hasSelection);
+        if (hasSelection) {
+            const activeItem = categoriesPanel?.querySelector(`[data-category="${CSS.escape(category)}"]`);
+            categoriesTriggerLabel.textContent = activeItem?.dataset.categoryLabel || 'Categoría';
+        } else {
+            categoriesTriggerLabel.textContent = 'Categorías';
+        }
+    };
 
     const syncStickyMeasurements = () => {
         const headerHeight = document.querySelector('.site-header')?.getBoundingClientRect().height || 0;
@@ -210,37 +257,6 @@
         );
 
     };
-
-    const syncCategoryToggle = () => {
-        if (!catalogSidebar || !categoryToggle) return;
-        const open = catalogSidebar.classList.contains('menu-open');
-        categoryToggle.setAttribute('aria-expanded', String(open));
-        categoryToggle.setAttribute('aria-label', open ? 'Ocultar categorías' : 'Mostrar categorías');
-        categoryDropdown?.setAttribute('aria-hidden', String(!open));
-    };
-
-    syncCategoryToggle();
-
-    const setCategoryMenu = open => {
-        catalogSidebar?.classList.toggle('menu-open', open);
-        syncCategoryToggle();
-    };
-
-    categoryToggle?.addEventListener('click', event => {
-        event.stopPropagation();
-        setCategoryMenu(!catalogSidebar?.classList.contains('menu-open'));
-    });
-    document.querySelector('[data-close-categories]')?.addEventListener('click', () => setCategoryMenu(false));
-    document.querySelector('[data-more-categories]')?.addEventListener('click', event => {
-        const button = event.currentTarget;
-        const expanded = !catalogSidebar?.classList.contains('show-all-categories');
-        catalogSidebar?.classList.toggle('show-all-categories', expanded);
-        button.setAttribute('aria-expanded', String(expanded));
-        button.firstChild.textContent = expanded ? 'Ver menos categorías ' : 'Ver más categorías ';
-    });
-    document.addEventListener('click', event => {
-        if (catalogSidebar && !catalogSidebar.contains(event.target)) setCategoryMenu(false);
-    });
 
     if ('ResizeObserver' in window) {
         const stickyObserver = new ResizeObserver(syncStickyMeasurements);
@@ -381,19 +397,23 @@
         const purchase = document.querySelector('[data-detail-purchase]');
         if (!purchase) return;
         const add = purchase.querySelector('[data-add-product]');
-        const selectedKey = purchase.querySelector('[data-detail-presentation]').value;
+        const presentationSelect = purchase.querySelector('[data-detail-presentation]');
+        if (!add || !presentationSelect) return;
+        const selectedKey = presentationSelect.value;
         const presentations = JSON.parse(add.dataset.presentations);
         const selected = presentations.find(item => item.key === selectedKey) || presentations[0];
         const max = Math.max(1, Math.floor(Number(add.dataset.stock) / selected.factor));
         detailQuantity = Math.max(1, Math.min(detailQuantity, max));
+        const unitPrice = money(finalPrice(selected.price));
         const price = document.querySelector('[data-detail-price]');
-        if (price) price.textContent = money(finalPrice(selected.price));
+        if (price) price.textContent = unitPrice;
         purchase.querySelector('[data-detail-quantity]').textContent = detailQuantity;
         purchase.querySelector('[data-detail-minus]').disabled = detailQuantity <= 1;
         purchase.querySelector('[data-detail-plus]').disabled = detailQuantity >= max;
     }
 
     function renderCart() {
+        if (!itemsBox || !emptyBox || !summary) return;
         cart = cart.filter(item => item.presentations?.length && item.stock > 0);
         let total = 0;
         itemsBox.innerHTML = '';
@@ -489,10 +509,9 @@
         }
         if (event.target.closest('[data-clear-filters]')) {
             category = 'all';
-            document.getElementById('searchInput').value = '';
+            if (searchInput) searchInput.value = '';
             document.querySelectorAll('[data-category]').forEach(el => el.classList.toggle('active', el.dataset.category === 'all'));
             filterProducts();
-            setCategoryMenu(false);
         }
         if (event.target.closest('[data-detail-minus]')) {
             detailQuantity = Math.max(1, detailQuantity - 1);
@@ -586,7 +605,7 @@
         renderCart();
     });
 
-    document.querySelector('[data-send-order]').addEventListener('click', event => {
+    document.querySelector('[data-send-order]')?.addEventListener('click', event => {
         const sendButton = event.currentTarget;
         const customer = {
             name: document.querySelector('[data-customer-name]').value.trim(),
@@ -611,7 +630,8 @@
             // La petición es síncrona a propósito: conserva el gesto del clic para
             // que el enlace de WhatsApp vuelva a abrir directamente la app móvil.
             const request = new XMLHttpRequest();
-            request.open('POST', '/catalogo/pedidos', false);
+            const orderUrl = data?.dataset.orderUrl || '/catalogo/pedidos';
+            request.open('POST', orderUrl, false);
             request.setRequestHeader('Content-Type', 'application/json');
             request.setRequestHeader('Accept', 'application/json');
             request.setRequestHeader('X-CSRF-TOKEN', document.querySelector('meta[name="csrf-token"]')?.content || '');
@@ -652,40 +672,51 @@
             hour: '2-digit',
             minute: '2-digit'
         });
+        const iconCart = '\u{1F6D2}';
+        const iconReceipt = '\u{1F9FE}';
+        const iconDate = '\u{1F4C5}';
+        const iconUser = '\u{1F464}';
+        const iconBox = '\u{1F4E6}';
+        const iconItem = '\u{1F539}';
+        const iconCash = '\u{1F4B5}';
+        const iconCheck = '\u{2705}';
+
         const lines = cart.map(item => {
             const selected = presentation(item);
             const subtotal = finalPrice(selected.price) * item.quantity;
             return [
-                `🔷 *${item.name}*`,
+                `${iconItem} *${item.name}*`,
                 `${item.quantity} × ${selected.name} (${selected.factor} un.)  *S/ ${money(subtotal)}*`
             ].join('\n');
         });
         const total = cart.reduce((sum, item) => sum + finalPrice(presentation(item).price) * item.quantity, 0);
+        const businessName = (data?.dataset.business || 'Tienda').toUpperCase();
         const message = [
-            `🛒 *NUEVO PEDIDO | ${data.dataset.business.toUpperCase()}*`,
+            `${iconCart} *NUEVO PEDIDO | ${businessName}*`,
             '━━━━━━━━━━━━━━━━━━',
-            `🧾 *Pedido:* ${orderCode}`,
-            `🗓️ *Fecha:* ${orderDate}`,
+            `${iconReceipt} *Pedido:* ${orderCode}`,
+            `${iconDate} *Fecha:* ${orderDate}`,
             '',
-            '👤 *DATOS DEL CLIENTE*',
+            `${iconUser} *DATOS DEL CLIENTE*`,
             `• *Nombre:* ${customer.name}`,
             `• *Teléfono:* ${customer.phone}`,
             `• *Entrega:* ${needsAddress ? 'Entrega a domicilio' : 'Recoger en tienda'}`,
             needsAddress ? `• *Dirección:* ${customer.address}` : null,
             '',
-            '📦 *DETALLE DEL PEDIDO*',
+            `${iconBox} *DETALLE DEL PEDIDO*`,
             '──────────────────',
             ...lines,
             '',
-            `💵 *TOTAL ESTIMADO: S/ ${money(total)}*`,
+            `${iconCash} *TOTAL ESTIMADO: S/ ${money(total)}*`,
             igvPercent > 0 ? `• Precios incluyen IGV (${money(igvPercent)}%)` : null,
             '━━━━━━━━━━━━━━━━━━',
             '',
-            '✅ Por favor, confirmar disponibilidad, forma de pago y método de entrega.',
+            `${iconCheck} Por favor, confirmar disponibilidad, forma de pago y método de entrega.`,
             '',
-            `_Pedido generado desde el catálogo de ${data.dataset.business}._`
+            `_Pedido generado desde el catálogo de ${data?.dataset.business || 'DIZANY'}._`
         ].filter(line => line !== null).join('\n');
-        window.open(`https://wa.me/${data.dataset.phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+        const targetPhone = data?.dataset.phone || '';
+        window.open(`https://api.whatsapp.com/send?phone=${encodeURIComponent(targetPhone)}&text=${encodeURIComponent(message)}`, '_blank', 'noopener');
         cart = [];
         renderCart();
         closeCart();
@@ -702,7 +733,9 @@
     }
 
     function filterProducts() {
-        const term = normalizeSearch(document.getElementById('searchInput').value);
+        const rawTerm = searchInput?.value ?? '';
+        const term = normalizeSearch(rawTerm);
+        if (clearSearchButton) clearSearchButton.hidden = rawTerm.trim().length === 0;
         let visible = 0;
         products.forEach(product => {
             const show = (category === 'all' || product.dataset.category === category)
@@ -710,17 +743,76 @@
             product.hidden = !show;
             if (show) visible++;
         });
-        document.getElementById('noResults').hidden = visible > 0;
+        const noResultsEl = document.getElementById('noResults');
+        if (noResultsEl) noResultsEl.hidden = visible > 0;
     }
 
-    document.getElementById('searchInput')?.addEventListener('input', filterProducts);
-    document.getElementById('categoryFilter')?.addEventListener('click', event => {
+    searchInput?.addEventListener('input', filterProducts);
+    clearSearchButton?.addEventListener('click', () => {
+        if (!searchInput) return;
+        searchInput.value = '';
+        filterProducts();
+        searchInput.focus();
+    });
+
+    const handleCategoryClick = event => {
         const button = event.target.closest('[data-category]');
         if (!button) return;
         category = button.dataset.category;
-        document.querySelectorAll('[data-category]').forEach(el => el.classList.toggle('active', el === button));
+        document.querySelectorAll('[data-category]').forEach(el => el.classList.toggle('active', el.dataset.category === category));
         filterProducts();
-        setCategoryMenu(false);
+        syncCategoryTriggerState();
+        closeCategoriesMenu();
+    };
+
+    catalogSidebar?.addEventListener('click', handleCategoryClick);
+    categoriesTrigger?.addEventListener('click', event => {
+        event.stopPropagation();
+        if (!categoriesPanel) return;
+        const opening = categoriesPanel.hidden;
+        categoriesPanel.hidden = !opening;
+        categoriesTrigger.classList.toggle('is-open', opening);
+        categoriesTrigger.setAttribute('aria-expanded', opening ? 'true' : 'false');
+    });
+    detailSelectTrigger?.addEventListener('click', event => {
+        event.stopPropagation();
+        if (!detailSelectMenu) return;
+        const opening = detailSelectMenu.hidden;
+        if (!opening) {
+            closeDetailSelect();
+            return;
+        }
+        detailSelectMenu.hidden = false;
+        const rect = detailSelectTrigger.getBoundingClientRect();
+        const cardRect = detailSelectBox?.closest('.catalog-detail-card')?.getBoundingClientRect();
+        const bottomLimit = Math.min(window.innerHeight, cardRect ? cardRect.bottom : window.innerHeight);
+        detailSelectMenu.classList.toggle('open-up', rect.bottom + detailSelectMenu.offsetHeight + 10 > bottomLimit);
+        detailSelectBox?.classList.add('is-open');
+        detailSelectTrigger.setAttribute('aria-expanded', 'true');
+    });
+    detailSelectMenu?.addEventListener('click', event => {
+        const option = event.target.closest('[data-detail-select-option]');
+        if (!option || option.disabled || !detailSelectNative) return;
+        const nextValue = option.dataset.detailSelectOption;
+        detailSelectNative.value = nextValue;
+        if (detailSelectLabel) {
+            detailSelectLabel.textContent = option.querySelector('.catalog-select2-option-text')?.textContent?.trim() || '';
+        }
+        detailSelectMenu.querySelectorAll('[data-detail-select-option]').forEach(item => {
+            const active = item === option;
+            item.classList.toggle('is-selected', active);
+            item.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        detailSelectNative.dispatchEvent(new Event('change', { bubbles: true }));
+        closeDetailSelect(true);
+    });
+    document.addEventListener('pointerdown', event => {
+        if (categoriesDropdown && !categoriesDropdown.contains(event.target)) {
+            closeCategoriesMenu();
+        }
+        if (detailSelectBox && !detailSelectBox.contains(event.target)) {
+            closeDetailSelect();
+        }
     });
     document.querySelectorAll('[data-detail-thumbnail]').forEach(button => {
         button.addEventListener('click', () => {
@@ -735,12 +827,14 @@
     });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
-            setCategoryMenu(false);
+            closeCategoriesMenu(Boolean(categoriesPanel?.contains(document.activeElement)));
+            closeDetailSelect(Boolean(detailSelectMenu?.contains(document.activeElement)));
             closeCart();
             if (document.querySelector('[data-product-modal]')) closeProduct();
         }
     });
-    document.querySelector('[data-customer-address]').required = true;
+    const customerAddressInput = document.querySelector('[data-customer-address]');
+    if (customerAddressInput) customerAddressInput.required = true;
     updateDetailQuantity();
     renderCart();
 })();

@@ -1,0 +1,72 @@
+/* ==========================================================================
+   DIZANY SaaS — Magic UI Selective Effects (Pure CSS + GSAP Companion)
+   For selective use on focal elements (Hero stage, featured plan, CTAs).
+   Respects prefers-reduced-motion automatically.
+   ========================================================================== */
+
+.magic-dot-grid {
+    background-image: radial-gradient(color-mix(in srgb, currentColor 16%, transparent) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+.magic-border-beam {
+    position: relative;
+}
+
+.magic-border-beam::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+        115deg,
+        transparent 25%,
+        rgba(56, 189, 248, 0.7) 48%,
+        rgba(37, 99, 235, 0.85) 55%,
+        transparent 75%
+    );
+    background-size: 220% 220%;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    animation: magicBeamSweep 5.5s linear infinite;
+}
+
+.magic-shimmer-btn {
+    position: relative;
+    overflow: hidden;
+}
+
+.magic-shimmer-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -120%;
+    width: 60%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.24), transparent);
+    transform: skewX(-20deg);
+    pointer-events: none;
+    transition: left 0.55s ease;
+}
+
+.magic-shimmer-btn:hover::after,
+.magic-shimmer-btn:focus-visible::after {
+    left: 140%;
+}
+
+@keyframes magicBeamSweep {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .magic-border-beam::after {
+        animation: none;
+        background-position: 50% 50%;
+    }
+
+    .magic-shimmer-btn::after {
+        display: none;
+    }
+}

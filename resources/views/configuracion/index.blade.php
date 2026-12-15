@@ -3,7 +3,7 @@
 {{-- BOTÓN ATRÁS (opcional) --}}
 @section('header-back')
 <button class="btn-header-back" onclick="history.back()">
-    <i class="fas fa-chevron-left"></i>
+    <i data-lucide="chevron-left" width="16" height="16" stroke-width="1.85" class="dz-icon"></i>
 </button>
 @endsection
 
@@ -21,14 +21,14 @@ Panel General
 <div class="card ui-card container-card my-4 mx-auto" style="max-width: 1000px;">
     <div class="card-header text-center pt-4">
         <h4 class="mb-0 fw-semibold">
-            <i class="fas fa-cog me-2 text-primary"></i>
+            <i data-lucide="settings" width="16" height="16" stroke-width="1.85" class="me-2 text-primary dz-icon"></i>
             Panel de Configuración General
         </h4>
     </div>
     <div class="card-body px-4 pb-4">
         <nav class="config-subpages" aria-label="Secciones de configuración">
-            <a href="{{ route('configuracion.index') }}" class="active"><i class="fas fa-building"></i><span>Datos generales</span></a>
-            <a href="{{ route('configuracion.appearance') }}"><i class="fas fa-palette"></i><span>Apariencia</span></a>
+            <a href="{{ route('configuracion.index') }}" class="active"><i data-lucide="building-2" width="16" height="16" stroke-width="1.85" class="dz-icon"></i><span>Datos generales</span></a>
+            <a href="{{ route('configuracion.appearance') }}"><i data-lucide="palette" width="16" height="16" stroke-width="1.85" class="dz-icon"></i><span>Apariencia</span></a>
         </nav>
         <form action="{{ route('configuracion.update') }}" method="POST" enctype="multipart/form-data">
             @csrf
@@ -55,10 +55,12 @@ Panel General
                     <div class="mb-3">
                         <label class="form-label">Tratamiento tributario:</label>
                         @if($taxProfile)
-                            @php($taxLabels = ['gravada'=>'Gravada con IGV', 'exonerada'=>'Exonerada de IGV', 'inafecta'=>'Inafecta al IGV', 'nrus_no_desglosado'=>'Nuevo RUS · IGV no desglosado'])
+                            @php
+                                $taxLabels = ['gravada'=>'Gravada con IGV', 'exonerada'=>'Exonerada de IGV', 'inafecta'=>'Inafecta al IGV', 'nrus_no_desglosado'=>'Nuevo RUS · IGV no desglosado'];
+                            @endphp
                             <input class="form-control" value="{{ $taxLabels[$taxProfile->default_tax_treatment] ?? $taxProfile->default_tax_treatment }}{{ $taxProfile->default_tax_treatment === 'gravada' ? ' · '.$taxProfile->igv_rate.'%' : '' }}" disabled>
                             <div class="form-text">Se administra desde el perfil tributario activo para evitar c&aacute;lculos contradictorios.</div>
-                            <a class="btn btn-sm btn-outline-primary mt-2" href="{{ route('sunat.settings.edit') }}"><i class="fas fa-receipt me-1"></i>Administrar facturaci&oacute;n electr&oacute;nica</a>
+                            <a class="btn btn-sm btn-outline-primary mt-2" href="{{ route('sunat.settings.edit') }}"><i data-lucide="receipt" width="16" height="16" stroke-width="1.85" class="me-1 dz-icon"></i>Administrar facturaci&oacute;n electr&oacute;nica</a>
                         @else
                             <input class="form-control" value="Sin perfil tributario activo" disabled>
                             <div class="form-text text-warning">Activa un perfil tributario antes de realizar nuevas ventas.</div>
@@ -94,8 +96,13 @@ Panel General
 
                     <div class="mb-3">
                         <label class="form-label">Logo actual:</label><br>
-                        @if($config->logo)
-                            <img src="{{ asset($config->logo) }}" alt="Logo" width="100" class="mb-2">
+                        @if($config->logoUrl())
+                            <img src="{{ $config->logoUrl() }}" alt="Logo de {{ $config->nombre_empresa }}" width="100" class="mb-2">
+                        @else
+                            <div class="d-inline-flex align-items-center gap-2 mb-2 text-muted small">
+                                <span class="brand-avatar-initials" aria-hidden="true">{{ $config->initials() }}</span>
+                                <span>Sin logotipo personalizado cargado</span>
+                            </div>
                         @endif
                         <input type="file" name="logo" class="form-control mt-2">
                     </div>
@@ -104,7 +111,7 @@ Panel General
 
             <div class="text-center mt-4">
                 <button type="submit" class="btn-soft btn-soft-success px-4">
-                    <i class="fas fa-save me-1"></i> Guardar Cambios
+                    <i data-lucide="save" width="16" height="16" stroke-width="1.85" class="me-1 dz-icon"></i> Guardar Cambios
                 </button>
             </div>
         </form>

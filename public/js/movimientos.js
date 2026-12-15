@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 autocapitalize: 'sentences'
             },
             showCancelButton: true,
-            confirmButtonText: '<i class="fas fa-ban me-1"></i> Sí, anular venta',
+            confirmButtonText: '<i data-lucide="ban" width="15" height="15" stroke-width="1.85" class="me-1 dz-icon"></i> Sí, anular venta',
             cancelButtonText: 'Cancelar',
             confirmButtonColor: '#dc3545',
             reverseButtons: true,
@@ -188,7 +188,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <small class="text-muted d-block mt-2">Se actualizarán el pago y el cuadre, sin modificar productos, stock ni importe.</small>
                 </div>`,
             showCancelButton: true,
-            confirmButtonText: '<i class="fas fa-save me-1"></i> Guardar corrección',
+            confirmButtonText: '<i data-lucide="save" width="15" height="15" stroke-width="1.85" class="me-1 dz-icon"></i> Guardar corrección',
             cancelButtonText: 'Cancelar',
             confirmButtonColor: '#1769ff',
             reverseButtons: true,
@@ -313,7 +313,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const renderImagenProducto = (imagen) => `
         ${imagen ? `<img src="${imagen}" alt="Imagen del producto" class="producto-img" onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none')">` : ''}
         <span class="producto-img producto-img-placeholder ${imagen ? 'd-none' : ''}" aria-hidden="true">
-            <i class="fas fa-box"></i>
+            <i data-lucide="box" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
         </span>
     `;
 
@@ -408,22 +408,22 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     <div class="card ui-card rounded-4 mt-3 p-3">
                         <div class="detalle-item">
-                            <i class="far fa-user-circle"></i>
+                            <i data-lucide="circle-user" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Responsable</span>
                             <strong>${gasto.responsable ?? '—'}</strong>
                         </div>
                         <div class="detalle-item">
-                            <i class="far fa-calendar"></i>
+                            <i data-lucide="calendar" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Fecha y hora</span>
                             <strong>${gasto.fecha ?? '—'}</strong>
                         </div>
                         <div class="detalle-item">
-                            <i class="far fa-credit-card"></i>
+                            <i data-lucide="credit-card" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Método de pago</span>
                             <strong>${gasto.metodo_pago ?? '—'}</strong>
                         </div>
                         <div class="detalle-item">
-                            <i class="fas fa-circle-check"></i>
+                            <i data-lucide="check-circle-2" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Estado</span>
                             <strong>${gasto.estado === 'activo' ? 'Registrado' : gasto.estado}</strong>
                         </div>
@@ -457,7 +457,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const historial = compra.pagos?.length
                     ? compra.pagos.map(p => `
                         <div class="detalle-item align-items-start">
-                            <i class="fas fa-receipt mt-1"></i>
+                            <i data-lucide="receipt" width="15" height="15" stroke-width="1.85" class="mt-1 dz-icon"></i>
                             <span>${p.fecha}<small class="d-block text-muted">${p.metodo}${p.operacion ? ` · ${p.operacion}` : ''}</small></span>
                             <strong>${money(p.monto)}<small class="d-block text-muted fw-normal">${p.responsable}</small></strong>
                         </div>`).join('')
@@ -466,22 +466,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 contenido.innerHTML = `
                     <div id="panel-compra-detalle">
                         <div class="card ui-card rounded-4 detalle-card mt-2 p-3">
-                            <div class="text-muted small">Compra de mercadería</div>
-                            <div class="d-flex justify-content-between align-items-center mt-1 mb-3"><h5 class="fw-bold mb-0">${compra.comprobante}</h5>${estaPagada ? '<span class="ui-badge ui-badge-success">Pagado</span>' : (compra.estado === 'parcial' ? '<span class="ui-badge ui-badge-warning">Pago parcial</span>' : '<span class="ui-badge ui-badge-danger">Pendiente</span>')}</div>
-                            <div class="d-flex justify-content-between"><span>Total</span><strong>${money(compra.total)}</strong></div>
-                            ${!estaPagada ? `<div class="d-flex justify-content-between mt-2"><span>Pagado</span><strong class="text-success">${money(compra.pagado)}</strong></div><div class="d-flex justify-content-between border-top mt-2 pt-2"><span class="fw-bold">Saldo pendiente</span><strong class="text-danger fs-5">${money(compra.saldo)}</strong></div>` : ''}
+                            <div class="text-muted small">Datos del comprobante</div>
+                            <div class="d-flex justify-content-between align-items-center mt-1 mb-3 gap-2"><h5 class="fw-bold mb-0">${compra.comprobante}</h5>${estaPagada ? '<span class="ui-badge ui-badge-success">Pagado</span>' : (compra.estado === 'parcial' ? '<span class="ui-badge ui-badge-warning">Pago parcial</span>' : '<span class="ui-badge ui-badge-danger">Pendiente</span>')}</div>
+                            <div class="d-flex justify-content-between align-items-center"><span>Total de compra</span><strong>${money(compra.total)}</strong></div>
+                            ${!estaPagada ? `<div class="d-flex justify-content-between align-items-center mt-2"><span>Pagado</span><strong class="text-success">${money(compra.pagado)}</strong></div><div class="d-flex justify-content-between align-items-center border-top mt-2 pt-2"><span class="fw-bold">Saldo pendiente</span><strong class="text-danger fs-5">${money(compra.saldo)}</strong></div>` : ''}
                         </div>
-                        <div class="card ui-card rounded-4 mt-3 p-3">
-                            <div class="detalle-item"><i class="far fa-building"></i><span>Proveedor</span><strong>${compra.proveedor}</strong></div>
-                            <div class="detalle-item"><i class="far fa-file-alt"></i><span>Comprobante</span><strong>${compra.comprobante}</strong></div>
-                            <div class="detalle-item"><i class="fas fa-layer-group"></i><span>Lote</span><strong>${compra.numero_lote}</strong></div>
-                            <div class="detalle-item"><i class="far fa-calendar"></i><span>Fecha de compra</span><strong>${compra.fecha_compra ?? '—'}</strong></div>
-                            ${!estaPagada ? `<div class="detalle-item"><i class="far fa-calendar-check"></i><span>Vencimiento del pago</span><strong>${compra.fecha_vencimiento ?? 'Sin fecha'}</strong></div>` : ''}
+                        <h6 class="detalle-section-title mt-4">Proveedor, fecha y lote</h6>
+                        <div class="card ui-card rounded-4 p-3">
+                            <div class="detalle-item"><i data-lucide="building" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Proveedor</span><strong>${compra.proveedor}</strong></div>
+                            <div class="detalle-item"><i data-lucide="file-text" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Comprobante</span><strong>${compra.comprobante}</strong></div>
+                            <div class="detalle-item"><i data-lucide="layers" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Lote</span><strong>${compra.numero_lote}</strong></div>
+                            <div class="detalle-item"><i data-lucide="calendar" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Fecha de compra</span><strong>${compra.fecha_compra ?? '—'}</strong></div>
+                            ${!estaPagada ? `<div class="detalle-item"><i data-lucide="calendar" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Vencimiento del pago</span><strong>${compra.fecha_vencimiento ?? 'Sin fecha'}</strong></div>` : ''}
                         </div>
-                        <h6 class="mt-4 fw-semibold text-muted small text-uppercase">Productos del lote</h6>
+                        <h6 class="detalle-section-title mt-4">Productos del lote</h6>
                         <div class="card ui-card rounded-4 p-3 listado-productos">${(compra.productos || []).map(p => `<div class="producto-item-pro">${renderImagenProducto(p.imagen)}<div class="producto-info"><div class="producto-nombre">${p.nombre}</div>${renderDescripcionProducto(p.descripcion)}<div class="producto-cantidad">${p.cantidad} unidades × S/ ${Number(p.costo || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 6 })}</div></div><div class="producto-precio">${money(p.subtotal)}</div></div>`).join('')}</div>
-                        ${compra.pagos?.length ? `<h6 class="mt-4 fw-semibold text-muted small text-uppercase">Historial de pagos</h6><div class="card ui-card rounded-4 p-3">${historial}</div>` : ''}
-                        ${compra.puede_pagar ? `<button type="button" class="btn-soft btn-soft-warning w-100 mt-3" onclick="mostrarPagoCompra()"><i class="fas fa-cash-register"></i><span>Registrar pago</span></button>` : ''}
+                        ${compra.pagos?.length ? `<h6 class="detalle-section-title mt-4">Historial de pagos</h6><div class="card ui-card rounded-4 p-3">${historial}</div>` : ''}
+                        ${compra.puede_pagar ? `<button type="button" class="btn-soft btn-soft-warning w-100 mt-3" onclick="mostrarPagoCompra()"><i data-lucide="calculator" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Registrar pago</span></button>` : ''}
                     </div>
                     <div id="panel-compra-pago" style="display:none">
                         <h6 class="fw-semibold text-muted text-uppercase small mt-3">Pagar deuda al proveedor</h6>
@@ -498,6 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <textarea id="cp_observacion" class="form-control ui-input mb-3" maxlength="500"></textarea>
                         <div class="d-flex gap-2"><button type="button" class="btn-soft btn-soft-info flex-fill" onclick="volverCompraDetalle()">Volver</button><button type="button" class="btn-soft btn-soft-success flex-fill" onclick="confirmarPagoCompra()">Confirmar pago</button></div>
                     </div>`;
+                window.DizanyUI?.refreshIcons?.(contenido);
             } catch (error) {
                 console.error(error);
                 contenido.innerHTML = `<div class="text-danger">No se pudo cargar el detalle de la compra.</div>`;
@@ -602,7 +604,7 @@ const documentoSol = sol.documento || null;
                 <!-- ===== DATOS ===== -->
                 <div class="card ui-card rounded-4 mt-3 p-3">
                     <div class="detalle-item">
-                        <i class="far fa-user-circle"></i>
+                        <i data-lucide="circle-user" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                         <span>Vendedor</span>
                         <strong class="d-flex align-items-center gap-2">
                             <span class="bg-success rounded-circle" 
@@ -612,13 +614,13 @@ const documentoSol = sol.documento || null;
                     </div>
                     
                     <div class="detalle-item">
-                        <i class="far fa-calendar"></i>
+                        <i data-lucide="calendar" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                         <span>Fecha y hora</span>
                         <strong>${v.fecha_formato ?? '—'}</strong>
                     </div>
 
                     <div class="detalle-item">
-                        <i class="far fa-credit-card"></i>
+                        <i data-lucide="credit-card" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                         <span>Método de pago</span>
                         <strong>${v.metodo_pago === 'mixto' ? 'Pago mixto' : (v.metodo_pago ?? '—')}</strong>
                     </div>
@@ -628,7 +630,7 @@ const documentoSol = sol.documento || null;
                             <div class="text-muted small fw-semibold mb-2">Distribución del pago</div>
                             ${v.pagos.map(pago => `
                                 <div class="detalle-item">
-                                    <i class="fas fa-wallet"></i>
+                                    <i data-lucide="wallet" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                     <span>${String(pago.metodo_pago || 'otro').replace(/^./, c => c.toUpperCase())}</span>
                                     <strong>${money(pago.monto)}</strong>
                                 </div>
@@ -637,25 +639,25 @@ const documentoSol = sol.documento || null;
                     ` : ''}
 
                     <div class="detalle-item">
-                        <i class="far fa-user"></i>
+                        <i data-lucide="user" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                         <span>Cliente</span>
                         <strong>${typeof v.cliente === 'string' ? v.cliente : (v.cliente?.nombre ?? '—')}</strong>
                     </div>
 
                     <div class="detalle-item">
-                        <i class="fas fa-hand-holding-dollar"></i>
+                        <i data-lucide="wallet" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                         <span>Condición de pago</span>
                         <strong>${v.condicion_pago ?? (esVentaCredito ? 'Crédito' : 'Contado')}</strong>
                     </div>
 
                     ${v.efectivo_recibido !== null ? `
                         <div class="detalle-item">
-                            <i class="fas fa-money-bill-wave"></i>
+                            <i data-lucide="banknote" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Efectivo recibido</span>
                             <strong>${money(v.efectivo_recibido)}</strong>
                         </div>
                         <div class="detalle-item">
-                            <i class="fas fa-coins"></i>
+                            <i data-lucide="coins" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Vuelto</span>
                             <strong>${money(v.vuelto)}</strong>
                         </div>
@@ -663,17 +665,17 @@ const documentoSol = sol.documento || null;
 
                     ${esVentaCredito ? `
                         <div class="detalle-item">
-                            <i class="fas fa-money-check-dollar"></i>
+                            <i data-lucide="credit-card" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Monto abonado</span>
                             <strong class="text-success">${money(v.monto_pagado)}</strong>
                         </div>
                         <div class="detalle-item">
-                            <i class="fas fa-coins"></i>
+                            <i data-lucide="coins" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Saldo por cobrar</span>
                             <strong class="text-danger">${money(saldo)}</strong>
                         </div>
                         <div class="detalle-item">
-                            <i class="far fa-calendar-check"></i>
+                            <i data-lucide="calendar" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>Vencimiento</span>
                             <strong class="${v.credito_vencido ? 'text-danger' : ''}">
                                 ${v.fecha_vencimiento ?? 'Sin fecha registrada'}${v.credito_vencido ? ' · Vencido' : ''}
@@ -684,7 +686,7 @@ const documentoSol = sol.documento || null;
                     ${
                         v.cliente_doc
                         ? `<div class="detalle-item">
-                                <i class="fas fa-id-card"></i>
+                                <i data-lucide="file-text" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                 <span>Documento</span>
                                 <strong>${v.cliente_doc}</strong>
                            </div>`
@@ -693,7 +695,7 @@ const documentoSol = sol.documento || null;
 
                     ${v.ganancia_movimiento !== null && v.ganancia_movimiento !== undefined ? `
                         <div class="detalle-item">
-                            <i class="fas fa-chart-line"></i>
+                            <i data-lucide="trending-up" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>${v.ganancia_movimiento_etiqueta || 'Ganancia de este movimiento'}</span>
                             <strong class="text-success">
                                 ${money(v.ganancia_movimiento)}
@@ -730,32 +732,32 @@ const documentoSol = sol.documento || null;
                     <details class="sol-disclosure mt-4">
                         <summary class="sol-disclosure-summary">
                             <span class="sol-disclosure-title">
-                                <i class="fas fa-file-invoice"></i>
+                                <i data-lucide="receipt" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                 <span>Boleta oficial SUNAT SOL</span>
                             </span>
                             <span class="sol-disclosure-state ${documentoSol ? 'is-linked' : 'is-pending'}">
                                 ${documentoSol ? 'Vinculada' : 'Pendiente'}
                             </span>
-                            <i class="fas fa-chevron-down sol-disclosure-chevron" aria-hidden="true"></i>
+                            <i data-lucide="chevron-down" width="15" height="15" stroke-width="1.85" class="sol-disclosure-chevron dz-icon" aria-hidden="true"></i>
                         </summary>
                         <div class="sol-disclosure-body">
                     ${documentoSol ? `
                         <div class="card ui-card rounded-4 p-3 sol-linked-card">
                             <div class="d-flex align-items-center gap-2 mb-3">
-                                <span class="sol-status-icon"><i class="fas fa-check"></i></span>
+                                <span class="sol-status-icon"><i data-lucide="check" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></span>
                                 <div>
                                     <div class="fw-bold">Boleta vinculada</div>
                                     <small class="text-muted">Este registro ya no puede reemplazarse.</small>
                                 </div>
                             </div>
-                            <div class="detalle-item"><i class="far fa-file-alt"></i><span>Comprobante SUNAT</span><strong>${documentoSol.serie}-${documentoSol.numero}</strong></div>
-                            <div class="detalle-item"><i class="far fa-calendar-check"></i><span>Fecha de emisión</span><strong>${documentoSol.fecha || '—'}</strong></div>
-                            <div class="detalle-item"><i class="fas fa-coins"></i><span>Total oficial</span><strong>${money(documentoSol.total)}</strong></div>
+                            <div class="detalle-item"><i data-lucide="file-text" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Comprobante SUNAT</span><strong>${documentoSol.serie}-${documentoSol.numero}</strong></div>
+                            <div class="detalle-item"><i data-lucide="calendar" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Fecha de emisión</span><strong>${documentoSol.fecha || '—'}</strong></div>
+                            <div class="detalle-item"><i data-lucide="coins" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Total oficial</span><strong>${money(documentoSol.total)}</strong></div>
                         </div>
                     ` : sol.puede_vincular ? `
                         <form id="form-vincular-sol" class="card ui-card rounded-4 p-3 sol-link-form" action="${sol.link_url}" method="post">
                             <div class="sol-info-box mb-3">
-                                <i class="fas fa-info-circle"></i>
+                                <i data-lucide="info" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                 <span>${esVentaCredito
                                     ? 'Emite la boleta en SUNAT SOL como venta al crédito y registra su vencimiento. Luego vincula aquí sus datos oficiales; no necesitas esperar a cobrar todo el saldo.'
                                     : 'Primero emite la boleta en SUNAT SOL. Luego registra aquí sus datos oficiales para relacionarla con esta venta.'}</span>
@@ -779,7 +781,7 @@ const documentoSol = sol.documento || null;
                                 <strong class="fs-5">${money(total)}</strong>
                             </div>
                             <button type="submit" class="btn-soft btn-soft-primary w-100 mt-3">
-                                <i class="fas fa-link"></i><span>Vincular boleta oficial</span>
+                                <i data-lucide="link-2" width="15" height="15" stroke-width="1.85" class="dz-icon"></i><span>Vincular boleta oficial</span>
                             </button>
                         </form>
                     ` : `
@@ -818,22 +820,22 @@ const documentoSol = sol.documento || null;
 
                 <!-- ===== ACCIONES (sticky abajo) ===== -->
                 <div class="acciones-detalle sticky-actions d-flex gap-2 flex-wrap mt-3">
-                    ${pdfUrl ? `
+                    ${(pdfUrl || window.__venta?.id) ? `
                         <button class="btn-soft btn-soft-primary" type="button"
-                                onclick="menuPdf('${pdfUrl || ''}')">
-                                <i class="fas fa-file-pdf"></i>
+                                onclick="menuPdf('${pdfUrl || ''}', ${Number(v.id || ventaId || 0)})">
+                                <i data-lucide="file-text" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                 <span>PDF</span>
                         </button>` : ''}
 
                     ${v.xml_url ? `
                         <a class="btn-soft btn-soft-info" href="${v.xml_url}">
-                            <i class="fas fa-file-code"></i>
+                            <i data-lucide="file-text" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>XML</span>
                         </a>` : ''}
 
                     ${v.cdr_url ? `
                         <a class="btn-soft btn-soft-success" href="${v.cdr_url}">
-                            <i class="fas fa-check-circle"></i>
+                            <i data-lucide="check-circle-2" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                             <span>CDR</span>
                         </a>` : ''}
 
@@ -841,7 +843,7 @@ const documentoSol = sol.documento || null;
                         (estado === 'pendiente' || estado === 'credito')
                         ? `
                             <button class="btn-soft btn-soft-warning" onclick="mostrarCobro()">
-                                <i class="fas fa-cash-register"></i>
+                                <i data-lucide="calculator" width="15" height="15" stroke-width="1.85" class="dz-icon"></i>
                                 <span>Cobrar</span>
                             </button>
                           `
@@ -853,7 +855,7 @@ const documentoSol = sol.documento || null;
             <div id="panel-cobro" style="display:none">
                 <div class="cobro-venta-card">
                     <div class="cobro-venta-heading">
-                        <span class="cobro-venta-icon"><i class="fas fa-hand-holding-dollar"></i></span>
+                        <span class="cobro-venta-icon"><i data-lucide="wallet" width="15" height="15" stroke-width="1.85" class="dz-icon"></i></span>
                         <div>
                             <small>Cobrar venta</small>
                             <strong>Registra el pago recibido</strong>
@@ -896,11 +898,11 @@ const documentoSol = sol.documento || null;
 
                     <div class="cobro-acciones">
                         <button type="button" class="btn-soft btn-soft-info" onclick="volverDetalle()">
-                            <i class="fas fa-arrow-left"></i> Volver
+                            <i data-lucide="arrow-left" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Volver
                         </button>
 
                         <button type="button" class="btn-soft btn-soft-success" onclick="confirmarCobro()">
-                            <i class="fas fa-check"></i> Registrar pago
+                            <i data-lucide="check" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Registrar pago
                         </button>
                     </div>
                 </div>
@@ -928,7 +930,7 @@ const documentoSol = sol.documento || null;
         const submit = form.querySelector('button[type="submit"]');
         const original = submit.innerHTML;
         submit.disabled = true;
-        submit.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Vinculando...</span>';
+        submit.innerHTML = '<i data-lucide="loader-2" width="15" height="15" stroke-width="1.85" class="spin dz-icon"></i><span>Vinculando...</span>';
 
         try {
             const token = document.querySelector('meta[name="csrf-token"]')?.content;
@@ -1136,10 +1138,11 @@ async function confirmarCobro() {
     }
 }
 
-function menuPdf(url) {
-
+function menuPdf(url, ventaId = null) {
     url = fixUrlHost(url);
-    if (!url) {
+    const idVenta = Number(ventaId || window.__venta?.id || 0);
+
+    if (!url && !idVenta) {
         if (typeof Swal !== 'undefined') {
             Swal.fire({ icon: 'warning', title: 'No hay PDF generado' });
         } else {
@@ -1149,26 +1152,60 @@ function menuPdf(url) {
     }
 
     if (typeof Swal === 'undefined') {
-        // fallback simple
-        window.open(url, '_blank');
+        const fallbackUrl = idVenta ? `/ventas/${idVenta}/comprobante?formato=a4` : url;
+        window.open(fallbackUrl, '_blank');
         return;
     }
 
+    const STORAGE_KEY = 'dz_movimientos_pdf_formato';
+    const formatosValidos = ['a4', 'ticket_80', 'ticket_50'];
+    let formatoActual = localStorage.getItem(STORAGE_KEY);
+    if (!formatosValidos.includes(formatoActual)) {
+        formatoActual = 'a4';
+    }
+
+    const buildFormatUrl = (formato, download = false) => {
+        if (idVenta > 0) {
+            return `/ventas/${idVenta}/comprobante?formato=${encodeURIComponent(formato)}${download ? '&download=1' : ''}`;
+        }
+        return url;
+    };
+
     Swal.fire({
         title: 'Comprobante PDF',
-        text: '¿Qué deseas hacer?',
         icon: 'info',
+        html: `
+            <p class="mb-2">Elige el formato y la acción que deseas realizar:</p>
+            <div class="d-flex justify-content-center gap-2 flex-wrap mt-2" id="movPdfFormatGroup" role="group" aria-label="Formato de comprobante">
+                <button type="button" class="ds-btn ds-btn-sm ${formatoActual === 'a4' ? 'ds-btn-primary' : 'ds-btn-outline'}" data-mov-format="a4">A4</button>
+                <button type="button" class="ds-btn ds-btn-sm ${formatoActual === 'ticket_80' ? 'ds-btn-primary' : 'ds-btn-outline'}" data-mov-format="ticket_80">Ticket 80 mm</button>
+                <button type="button" class="ds-btn ds-btn-sm ${formatoActual === 'ticket_50' ? 'ds-btn-primary' : 'ds-btn-outline'}" data-mov-format="ticket_50">Ticket 50 mm</button>
+            </div>
+        `,
         showCancelButton: true,
         showDenyButton: true,
         confirmButtonText: 'Abrir para imprimir',
         denyButtonText: 'Descargar',
         cancelButtonText: 'Cerrar',
-        confirmButtonColor: '#0f172a'
+        didOpen: (popup) => {
+            const btns = popup.querySelectorAll('[data-mov-format]');
+            btns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    formatoActual = btn.dataset.movFormat || 'a4';
+                    localStorage.setItem(STORAGE_KEY, formatoActual);
+                    btns.forEach((b) => {
+                        const active = b.dataset.movFormat === formatoActual;
+                        b.classList.toggle('ds-btn-primary', active);
+                        b.classList.toggle('ds-btn-outline', !active);
+                    });
+                });
+            });
+        }
     }).then((r) => {
         if (r.isConfirmed) {
-            imprimirPdf(url);
+            imprimirPdf(buildFormatUrl(formatoActual, false));
         } else if (r.isDenied) {
-            descargarPdf(url);
+            descargarPdf(buildFormatUrl(formatoActual, true));
         }
     });
 }
@@ -1277,7 +1314,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (copyButton) copyButton.disabled = false;
         if (saveButton) {
             saveButton.disabled = false;
-            saveButton.innerHTML = '<i class="fas fa-floppy-disk"></i> Guardar cambios';
+            saveButton.innerHTML = '<i data-lucide="save" width="15" height="15" stroke-width="1.85" class="dz-icon"></i> Guardar cambios';
         }
         if (editMode) editMode.value = '1';
         editButton.disabled = true;

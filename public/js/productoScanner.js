@@ -430,13 +430,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 btnTorch.classList.remove('btn-disabled');
                 btnTorch.title = 'Encender o apagar linterna';
                 if (span) span.textContent = 'Linterna';
-                if (icon) icon.className = 'fas fa-lightbulb';
+                if (icon) {
+                    icon.outerHTML = '<i data-lucide="zap" width="14" height="14" class="dz-icon"></i>';
+                    window.DizanyUI?.refreshIcons(btnTorch);
+                }
             } else {
                 btnTorch.disabled = true;
                 btnTorch.classList.add('btn-disabled');
                 btnTorch.title = 'Linterna no disponible en este dispositivo';
                 if (span) span.textContent = 'No disponible';
-                if (icon) icon.className = 'fas fa-ban';
+                if (icon) {
+                    icon.outerHTML = '<i data-lucide="ban" width="14" height="14" class="dz-icon"></i>';
+                    window.DizanyUI?.refreshIcons(btnTorch);
+                }
             }
         }
 
@@ -446,10 +452,13 @@ document.addEventListener('DOMContentLoaded', () => {
             btnZoom.title = 'Optimizar enfoque y zoom para códigos pequeños';
 
             const span = btnZoom.querySelector('span');
-            const icon = btnZoom.querySelector('i');
+            const icon = btnZoom.querySelector('i, svg');
 
             if (span) span.textContent = 'Código pequeño';
-            if (icon) icon.className = 'fas fa-search-plus';
+            if (icon) {
+                icon.outerHTML = '<i data-lucide="search" width="14" height="14" class="dz-icon"></i>';
+                window.DizanyUI?.refreshIcons(btnZoom);
+            }
         }
     };
 
