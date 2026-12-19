@@ -31,6 +31,7 @@ use App\Services\DocumentNumberService;
 use App\Jobs\SendElectronicInvoice;
 use App\Models\SunatSetting;
 use App\Models\PedidoCatalogo;
+use App\Models\VentaBorrador;
 use App\Services\Tax\TaxProfileService;
 
 
@@ -800,6 +801,19 @@ $pdf = Pdf::setOptions([
 
     private function saleSuccessResponse(Venta $venta, bool $pedidoCatalogoAtendido = false, bool $recovered = false)
     {
+        if (filled($venta->request_key) && auth()->check()) {
+            VentaBorrador::updateOrCreate(
+                [
+                    'usuario_id' => auth()->id(),
+                    'uuid' => (string) $venta->request_key,
+                ],
+                [
+                    'datos' => null,
+                    'eliminado_en' => now(),
+                ]
+            );
+        }
+
         $venta->loadMissing(['pagos', 'cliente']);
         $pdfUrl = $this->comprobanteUrl($venta);
         $archivo = $pdfUrl ? basename((string) parse_url($pdfUrl, PHP_URL_PATH)) : null;

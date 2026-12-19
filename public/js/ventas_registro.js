@@ -382,6 +382,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 🔥 LIMPIEZA CORRECTA POS
     const idActivaAlResponder = POS.ventaActivaId;
+    window.marcarBorradorEliminadoLocalmente?.(idVentaEnviada);
     delete POS.ventas[idVentaEnviada];
     window.eliminarBorradorDelServidor?.(idVentaEnviada);
 
@@ -401,10 +402,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     guardarPOSAhora();
-
-    if (typeof snapshotPOS === "function") {
-        posSaveDebounced(snapshotPOS, 0);
-    }
 
     actualizarProductosStock();
 

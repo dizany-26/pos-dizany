@@ -133,7 +133,7 @@
                                         </a>
                                         @if($backup['archive_size'])
                                             <a href="{{ route('backups.download-complete', $backup['name']) }}" class="btn-soft btn-soft-info btn-sm" title="Descargar copia completa (base, imágenes y archivos)">
-                                                <x-ui.icon name="file-archive" size="14" />
+                                                <x-ui.icon name="archive" size="14" />
                                             </a>
                                         @endif
                                         @if($backup['restorable'])

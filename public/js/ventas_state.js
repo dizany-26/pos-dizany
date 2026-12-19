@@ -2,6 +2,7 @@
 // PERSISTENCIA POS
 // ===============================
 const POS_STORE_KEY = "dizany_pos_store_v3";
+const POS_DELETED_KEY = "dizany_pos_deleted_v1";
 const POS_DRAFTS_URL = "/ventas/borradores";
 let posServerTimer = null;
 let posServerSyncInFlight = false;
@@ -9,6 +10,28 @@ let posServerSyncPending = false;
 let posServerLoadInFlight = false;
 const posKnownServerIds = new Set();
 const posLocalMutationAt = new Map();
+const posDeletedIds = new Set((() => {
+    try {
+        const raw = JSON.parse(localStorage.getItem(POS_DELETED_KEY) || "[]");
+        return Array.isArray(raw) ? raw.map(String) : [];
+    } catch {
+        return [];
+    }
+})());
+
+function marcarBorradorEliminadoLocalmente(id) {
+    if (!id) return;
+    const key = String(id);
+    posDeletedIds.add(key);
+    posKnownServerIds.delete(key);
+    posLocalMutationAt.delete(key);
+    try {
+        const compact = Array.from(posDeletedIds).slice(-50);
+        localStorage.setItem(POS_DELETED_KEY, JSON.stringify(compact));
+    } catch {}
+}
+
+window.marcarBorradorEliminadoLocalmente = marcarBorradorEliminadoLocalmente;
 
 function marcarVentaModificada(id = POS?.ventaActivaId) {
     if (!id) return;
@@ -23,7 +46,7 @@ function csrfTokenPOS() {
 
 function borradoresSincronizables() {
     return Object.values(POS.ventas || {})
-        .filter(venta => Array.isArray(venta.productos) && venta.productos.length > 0)
+        .filter(venta => venta && !posDeletedIds.has(String(venta.id)) && Array.isArray(venta.productos) && venta.productos.length > 0)
         .map(venta => ({ id: String(venta.id), datos: venta }));
 }
 
@@ -107,6 +130,10 @@ async function cargarBorradoresDelServidor() {
                 continue;
             }
             if (!borrador.datos) continue;
+            if (posDeletedIds.has(String(borrador.id))) {
+                posKnownServerIds.delete(String(borrador.id));
+                continue;
+            }
             posKnownServerIds.add(borrador.id);
             // Se conserva el carrito local si ya estaba siendo editado en este equipo.
             if (!POS.ventas[borrador.id]) {
@@ -143,9 +170,11 @@ async function cargarBorradoresDelServidor() {
 
 async function eliminarBorradorDelServidor(id) {
     if (!id) return;
+    marcarBorradorEliminadoLocalmente(id);
     try {
         const response = await fetch(`${POS_DRAFTS_URL}/${encodeURIComponent(id)}`, {
             method: 'DELETE',
+            keepalive: true,
             headers: {
                 'Accept': 'application/json',
                 'X-CSRF-TOKEN': csrfTokenPOS()
@@ -211,7 +240,7 @@ let POS = posLoad() || {
         POS.ventas = {};
     }
     for (const [id, venta] of Object.entries(POS.ventas)) {
-        if (!venta || !Array.isArray(venta.productos) || venta.productos.length === 0) {
+        if (posDeletedIds.has(String(id)) || !venta || !Array.isArray(venta.productos) || venta.productos.length === 0) {
             delete POS.ventas[id];
             if (POS.ventaActivaId === id) {
                 POS.ventaActivaId = null;
@@ -234,6 +263,7 @@ window.snapshotPOS = snapshotPOS;
 // ===============================
 function guardarPOSAhora() {
     try {
+        clearTimeout(posTimer);
         posSave(snapshotPOS());
         programarSincronizacionServidor(50);
     } catch (e) {
