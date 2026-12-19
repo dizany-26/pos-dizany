@@ -480,6 +480,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
 
     Route::middleware(['role:Administrador', 'permission:backups'])->prefix('configuracion/copias-seguridad')->group(function () {
         Route::get('/', [BackupController::class, 'index'])->name('backups.index');
+        Route::get('/estado-nube', [BackupController::class, 'cloudStatus'])->name('backups.cloud-status');
         Route::post('/', [BackupController::class, 'store'])->middleware('throttle:3,1')->name('backups.store');
         Route::post('/descargar-completa', [BackupController::class, 'downloadComplete'])
             ->middleware('throttle:2,5')

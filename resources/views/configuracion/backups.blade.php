@@ -78,6 +78,27 @@
         </div>
     </div>
 
+    <div id="cloud-sync-banner" class="cloud-sync-banner d-none mb-4" role="status" aria-live="polite">
+        <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+            <div class="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
+                <span id="cloud-sync-icon" class="cloud-sync-icon is-running" aria-hidden="true">
+                    <x-ui.icon name="refresh-cw" size="18" />
+                </span>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                        <strong id="cloud-sync-title" class="small text-truncate">Sincronizando respaldo con MEGA</strong>
+                        <span id="cloud-sync-percent" class="badge rounded-pill text-bg-primary">10%</span>
+                    </div>
+                    <div id="cloud-sync-stage" class="small text-muted text-truncate mb-2">Preparando respaldo para la nube...</div>
+                    <div class="cloud-sync-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10">
+                        <span id="cloud-sync-bar" style="width: 10%"></span>
+                    </div>
+                </div>
+            </div>
+            <button type="button" id="cloud-sync-close" class="btn-close d-none" aria-label="Cerrar aviso"></button>
+        </div>
+    </div>
+
     <x-ui.card title="Historial de copias" :subtitle="$backups->count() . ' ' . ($backups->count() === 1 ? 'archivo guardado' : 'archivos guardados')">
         @if($backups->isEmpty())
             <x-ui.empty
@@ -178,6 +199,15 @@
 .backup-restore-warning{text-align:left;font-size:.92rem}
 .backup-restore-warning label{display:block;font-weight:600;margin-top:10px;margin-bottom:4px}
 .backup-sensitive-input{-webkit-text-security:disc}
+.cloud-sync-banner{padding:14px 16px;border-radius:16px;border:1px solid var(--ds-border,rgba(148,163,184,.28));background:var(--ds-surface,rgba(255,255,255,.85));box-shadow:0 8px 20px rgba(15,23,42,.06)}
+.cloud-sync-icon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex-shrink:0;background:rgba(37,99,235,.12);color:#2563eb}
+.cloud-sync-icon.is-running .dz-icon{animation:cloudSyncSpin 1.15s linear infinite}
+.cloud-sync-icon.is-done{background:rgba(16,185,129,.15);color:#059669}
+.cloud-sync-icon.is-error{background:rgba(239,68,68,.15);color:#dc2626}
+.cloud-sync-track{width:100%;height:7px;border-radius:999px;background:rgba(148,163,184,.22);overflow:hidden}
+#cloud-sync-bar{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2563eb,#10b981);transition:width .3s ease}
+.cloud-sync-banner.is-error #cloud-sync-bar{background:#dc2626}
+@keyframes cloudSyncSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 </style>
 @endpush
 
@@ -236,6 +266,7 @@ document.querySelectorAll('[data-backup-create]').forEach((button) => {
             await new Promise(resolve => window.setTimeout(resolve, 900));
             Swal.close();
             await modal;
+            startCloudStatusPolling();
             window.location.reload();
         } catch (error) {
             window.clearInterval(timer);
@@ -380,5 +411,120 @@ document.querySelectorAll('[data-backup-restore]').forEach((button) => {
         }
     });
 });
+
+(() => {
+    const statusUrl = @json(route('backups.cloud-status'));
+    const banner = document.getElementById('cloud-sync-banner');
+    const iconWrap = document.getElementById('cloud-sync-icon');
+    const titleEl = document.getElementById('cloud-sync-title');
+    const stageEl = document.getElementById('cloud-sync-stage');
+    const percentEl = document.getElementById('cloud-sync-percent');
+    const barEl = document.getElementById('cloud-sync-bar');
+    const trackEl = banner?.querySelector('.cloud-sync-track');
+    const closeBtn = document.getElementById('cloud-sync-close');
+    let pollTimer = null;
+    let dismissedAt = null;
+
+    const setBannerIcon = (name, stateClass) => {
+        if (!iconWrap) return;
+        iconWrap.className = `cloud-sync-icon ${stateClass}`;
+        iconWrap.innerHTML = `<i data-lucide="${name}" width="18" height="18" stroke-width="1.9" class="dz-icon"></i>`;
+        window.DizanyUI?.refreshIcons(iconWrap);
+    };
+
+    const stopPolling = () => {
+        if (pollTimer) {
+            window.clearInterval(pollTimer);
+            pollTimer = null;
+        }
+    };
+
+    const renderCloudStatus = (data) => {
+        if (!banner || !data || data.status === 'idle') {
+            banner?.classList.add('d-none');
+            stopPolling();
+            return;
+        }
+
+        if (dismissedAt && data.updated_at && data.updated_at === dismissedAt && data.status !== 'running') {
+            return;
+        }
+
+        const pct = Math.max(0, Math.min(100, Number(data.progress ?? (data.status === 'done' ? 100 : 10))));
+        banner.classList.remove('d-none', 'is-error');
+        if (barEl) barEl.style.width = `${pct}%`;
+        if (trackEl) trackEl.setAttribute('aria-valuenow', String(pct));
+        if (percentEl) percentEl.textContent = `${pct}%`;
+
+        if (data.status === 'running') {
+            setBannerIcon('refresh-cw', 'is-running');
+            if (titleEl) titleEl.textContent = 'Sincronizando respaldo con MEGA';
+            if (stageEl) stageEl.textContent = data.stage || 'Subiendo respaldo a la nube...';
+            if (percentEl) percentEl.className = 'badge rounded-pill text-bg-primary';
+            closeBtn?.classList.add('d-none');
+            return;
+        }
+
+        stopPolling();
+        closeBtn?.classList.remove('d-none');
+
+        if (data.status === 'done') {
+            setBannerIcon('check-circle-2', 'is-done');
+            if (titleEl) titleEl.textContent = 'Respaldo subido a MEGA';
+            if (stageEl) stageEl.textContent = data.stage || 'Sincronización completada correctamente.';
+            if (percentEl) percentEl.className = 'badge rounded-pill text-bg-success';
+            return;
+        }
+
+        if (data.status === 'error') {
+            banner.classList.add('is-error');
+            setBannerIcon('triangle-alert', 'is-error');
+            if (titleEl) titleEl.textContent = 'Error al subir respaldo a MEGA';
+            if (stageEl) stageEl.textContent = data.message || data.stage || 'Revisa el log subir_mega.log en Termux.';
+            if (percentEl) percentEl.className = 'badge rounded-pill text-bg-danger';
+        }
+    };
+
+    const fetchCloudStatus = async () => {
+        try {
+            const response = await fetch(statusUrl, {
+                cache: 'no-store',
+                headers: { 'Accept': 'application/json' }
+            });
+            if (!response.ok) return;
+            const data = await response.json();
+            if (data?.status === 'running' && !pollTimer) {
+                pollTimer = window.setInterval(fetchCloudStatus, 3000);
+            }
+            renderCloudStatus(data);
+        } catch {}
+    };
+
+    window.startCloudStatusPolling = () => {
+        dismissedAt = null;
+        window.setTimeout(fetchCloudStatus, 700);
+        if (!pollTimer) {
+            pollTimer = window.setInterval(fetchCloudStatus, 3000);
+        }
+    };
+
+    closeBtn?.addEventListener('click', async () => {
+        banner?.classList.add('d-none');
+        stopPolling();
+        try {
+            const res = await fetch(statusUrl, { cache: 'no-store', headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+            dismissedAt = data?.updated_at || '__closed__';
+        } catch {
+            dismissedAt = '__closed__';
+        }
+    });
+
+    document.querySelectorAll('form[action="{{ route('backups.download-complete-now') }}"]').forEach((form) => {
+        form.addEventListener('submit', () => window.startCloudStatusPolling());
+    });
+
+    document.addEventListener('DOMContentLoaded', fetchCloudStatus);
+})();
 </script>
 @endpush

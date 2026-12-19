@@ -138,6 +138,32 @@ class BackupController extends Controller
             : back()->withErrors($message);
     }
 
+    public function cloudStatus(): JsonResponse
+    {
+        $path = $this->cloudStatusPath();
+        if (! File::isFile($path)) {
+            return response()->json(['status' => 'idle'], 200, [
+                'Cache-Control' => 'no-store, no-cache, must-revalidate',
+            ]);
+        }
+
+        $decoded = json_decode((string) File::get($path), true);
+        if (! is_array($decoded) || empty($decoded['status'])) {
+            return response()->json(['status' => 'idle'], 200, [
+                'Cache-Control' => 'no-store, no-cache, must-revalidate',
+            ]);
+        }
+
+        return response()->json($decoded, 200, [
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+        ]);
+    }
+
+    private function cloudStatusPath(): string
+    {
+        return storage_path('app/backups/cloud_sync_status.json');
+    }
+
     private function triggerCloudSync(): void
     {
         if (PHP_OS_FAMILY === 'Windows') {
@@ -148,6 +174,15 @@ class BackupController extends Controller
         if ($script === '' || ! is_file($script)) {
             return;
         }
+
+        $statusPath = $this->cloudStatusPath();
+        File::ensureDirectoryExists(dirname($statusPath));
+        File::put($statusPath, json_encode([
+            'status' => 'running',
+            'stage' => 'Preparando respaldo para la nube...',
+            'progress' => 10,
+            'updated_at' => now()->toIso8601String(),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
         $logPath = '/data/data/com.termux/files/home/subir_mega.log';
         $command = sprintf(
