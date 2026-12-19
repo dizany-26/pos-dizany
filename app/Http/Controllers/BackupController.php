@@ -119,7 +119,7 @@ class BackupController extends Controller
         }
 
         File::move($temporaryPath, $finalPath);
-        $this->triggerCloudSync();
+        $this->triggerCloudSync('rapida');
 
         return $this->storeResponse($request, true, 'Copia rápida creada: la base de datos quedó guardada en Helio.');
     }
@@ -164,7 +164,7 @@ class BackupController extends Controller
         return storage_path('app/backups/cloud_sync_status.json');
     }
 
-    private function triggerCloudSync(): void
+    private function triggerCloudSync(string $mode = 'completa'): void
     {
         if (PHP_OS_FAMILY === 'Windows') {
             return;
@@ -175,6 +175,7 @@ class BackupController extends Controller
             return;
         }
 
+        $syncMode = $mode === 'rapida' ? 'rapida' : 'completa';
         $statusPath = $this->cloudStatusPath();
         File::ensureDirectoryExists(dirname($statusPath));
         File::put($statusPath, json_encode([
@@ -186,8 +187,9 @@ class BackupController extends Controller
 
         $logPath = '/data/data/com.termux/files/home/subir_mega.log';
         $command = sprintf(
-            'nohup %s > %s 2>&1 &',
+            'nohup %s %s > %s 2>&1 &',
             escapeshellarg($script),
+            escapeshellarg($syncMode),
             escapeshellarg($logPath)
         );
 
@@ -240,7 +242,7 @@ class BackupController extends Controller
             abort(500, 'No se pudo preparar la base de datos para la descarga completa.');
         }
 
-        $this->triggerCloudSync();
+        $this->triggerCloudSync('completa');
 
         return response()->streamDownload(function () use ($databasePath, $databaseFilename): void {
             @set_time_limit(0);
