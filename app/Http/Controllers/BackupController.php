@@ -119,6 +119,7 @@ class BackupController extends Controller
         }
 
         File::move($temporaryPath, $finalPath);
+        $this->triggerCloudSync();
 
         return $this->storeResponse($request, true, 'Copia rápida creada: la base de datos quedó guardada en Helio.');
     }
@@ -135,6 +136,27 @@ class BackupController extends Controller
         return $success
             ? back()->with('success', $message)
             : back()->withErrors($message);
+    }
+
+    private function triggerCloudSync(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            return;
+        }
+
+        $script = (string) env('BACKUP_CLOUD_SCRIPT', '/data/data/com.termux/files/home/subir_mega.sh');
+        if ($script === '' || ! is_file($script)) {
+            return;
+        }
+
+        $logPath = '/data/data/com.termux/files/home/subir_mega.log';
+        $command = sprintf(
+            'nohup %s > %s 2>&1 &',
+            escapeshellarg($script),
+            escapeshellarg($logPath)
+        );
+
+        @exec($command);
     }
 
     public function download(string $filename): BinaryFileResponse
@@ -182,6 +204,8 @@ class BackupController extends Controller
             report($exception);
             abort(500, 'No se pudo preparar la base de datos para la descarga completa.');
         }
+
+        $this->triggerCloudSync();
 
         return response()->streamDownload(function () use ($databasePath, $databaseFilename): void {
             @set_time_limit(0);
