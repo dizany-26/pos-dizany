@@ -190,6 +190,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (action.matches('[data-bs-toggle="dropdown"]')) {
       e.preventDefault();
       e.stopPropagation();
+      e.stopImmediatePropagation();
       const dropdown = action.closest(".dropdown");
       const menu = dropdown?.querySelector(".dropdown-menu");
       if (!menu) return;
@@ -211,7 +212,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.setTimeout(() => {
       detachSecondaryPanel(action);
       closePanel();
-    }, 0);
+    }, 120);
   }, true);
 
   function syncHeaderLayout() {

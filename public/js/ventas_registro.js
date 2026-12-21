@@ -630,6 +630,9 @@ function reiniciarDespuesDeVenta() {
     document.querySelectorAll(".post-sale-format-btn").forEach(btn => {
         btn.addEventListener("click", () => aplicarFormatoPostVenta(btn.dataset.postFormat));
     });
+    modalVentaExitosaElement?.addEventListener("shown.bs.modal", () => {
+        btnNuevaVenta?.focus({ preventScroll: true });
+    });
     modalVentaExitosaElement?.addEventListener(
         "hidden.bs.modal",
         reiniciarDespuesDeVenta

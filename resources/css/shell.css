@@ -378,6 +378,10 @@
     border-radius: var(--ds-radius-sm);
 }
 
+.header-mobile-panel .dropdown-menu.show {
+    display: block !important;
+}
+
 .header-mobile-panel .dropdown-item {
     display: flex;
     align-items: center;
