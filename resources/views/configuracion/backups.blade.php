@@ -18,11 +18,11 @@
         <span class="btn-text">Copia rápida</span>
     </button>
 </form>
-<form method="POST" action="{{ route('backups.download-complete-now') }}" target="_blank">
+<form method="POST" action="{{ route('backups.download-complete-now') }}" @unless($hasCloudSync ?? false) target="_blank" @endunless @if($hasCloudSync ?? false) data-backup-complete-cloud @endif>
     @csrf
-    <button class="btn-gasto" type="submit" title="Descargar todo al equipo y conservar el SQL en el servidor">
-        <x-ui.icon name="download" size="15" />
-        <span class="btn-text">Descargar completa</span>
+    <button class="btn-gasto" type="submit" title="{{ ($hasCloudSync ?? false) ? 'Generar respaldo completo y subirlo en segundo plano a MEGA' : 'Descargar todo al equipo y conservar el SQL en el servidor' }}">
+        <x-ui.icon name="{{ ($hasCloudSync ?? false) ? 'upload' : 'download' }}" size="15" />
+        <span class="btn-text">{{ ($hasCloudSync ?? false) ? 'Copia completa' : 'Descargar completa' }}</span>
     </button>
 </form>
 @endsection
@@ -48,10 +48,10 @@
                     <x-ui.icon name="database" size="15" /> Copia rápida
                 </x-ui.button>
             </form>
-            <form method="POST" action="{{ route('backups.download-complete-now') }}" target="_blank">
+            <form method="POST" action="{{ route('backups.download-complete-now') }}" @unless($hasCloudSync ?? false) target="_blank" @endunless @if($hasCloudSync ?? false) data-backup-complete-cloud @endif>
                 @csrf
                 <x-ui.button type="submit" variant="outline">
-                    <x-ui.icon name="download" size="15" /> Descargar completa
+                    <x-ui.icon name="{{ ($hasCloudSync ?? false) ? 'upload' : 'download' }}" size="15" /> {{ ($hasCloudSync ?? false) ? 'Copia completa' : 'Descargar completa' }}
                 </x-ui.button>
             </form>
         </div>
@@ -413,6 +413,7 @@ document.querySelectorAll('[data-backup-restore]').forEach((button) => {
 });
 
 (() => {
+    const DISMISSED_KEY = 'dizany_cloud_sync_dismissed_v1';
     const statusUrl = @json(route('backups.cloud-status'));
     const banner = document.getElementById('cloud-sync-banner');
     const iconWrap = document.getElementById('cloud-sync-icon');
@@ -423,7 +424,9 @@ document.querySelectorAll('[data-backup-restore]').forEach((button) => {
     const trackEl = banner?.querySelector('.cloud-sync-track');
     const closeBtn = document.getElementById('cloud-sync-close');
     let pollTimer = null;
-    let dismissedAt = null;
+    let activeRunInSession = false;
+    let lastUpdatedAt = null;
+    let dismissedAt = localStorage.getItem(DISMISSED_KEY);
 
     const setBannerIcon = (name, stateClass) => {
         if (!iconWrap) return;
@@ -439,15 +442,41 @@ document.querySelectorAll('[data-backup-restore]').forEach((button) => {
         }
     };
 
-    const renderCloudStatus = (data) => {
+    const markDismissed = (stamp) => {
+        const value = stamp || lastUpdatedAt || '__closed__';
+        dismissedAt = value;
+        try {
+            localStorage.setItem(DISMISSED_KEY, value);
+        } catch {}
+    };
+
+    const renderCloudStatus = (data, isInitial = false) => {
         if (!banner || !data || data.status === 'idle') {
             banner?.classList.add('d-none');
             stopPolling();
             return;
         }
 
-        if (dismissedAt && data.updated_at && data.updated_at === dismissedAt && data.status !== 'running') {
-            return;
+        lastUpdatedAt = data.updated_at || null;
+
+        if (data.status === 'running') {
+            activeRunInSession = true;
+            if (dismissedAt && dismissedAt === data.updated_at) {
+                dismissedAt = null;
+                try { localStorage.removeItem(DISMISSED_KEY); } catch {}
+            }
+        } else {
+            if (dismissedAt && data.updated_at && data.updated_at === dismissedAt) {
+                banner.classList.add('d-none');
+                stopPolling();
+                return;
+            }
+            if (isInitial && data.status === 'done' && !activeRunInSession) {
+                markDismissed(data.updated_at);
+                banner.classList.add('d-none');
+                stopPolling();
+                return;
+            }
         }
 
         const pct = Math.max(0, Math.min(100, Number(data.progress ?? (data.status === 'done' ? 100 : 10))));
@@ -469,6 +498,9 @@ document.querySelectorAll('[data-backup-restore]').forEach((button) => {
         closeBtn?.classList.remove('d-none');
 
         if (data.status === 'done') {
+            if (data.updated_at) {
+                markDismissed(data.updated_at);
+            }
             setBannerIcon('check-circle-2', 'is-done');
             if (titleEl) titleEl.textContent = 'Respaldo subido a MEGA';
             if (stageEl) stageEl.textContent = data.stage || 'Sincronización completada correctamente.';
@@ -485,7 +517,7 @@ document.querySelectorAll('[data-backup-restore]').forEach((button) => {
         }
     };
 
-    const fetchCloudStatus = async () => {
+    const fetchCloudStatus = async (isInitial = false) => {
         try {
             const response = await fetch(statusUrl, {
                 cache: 'no-store',
@@ -494,37 +526,66 @@ document.querySelectorAll('[data-backup-restore]').forEach((button) => {
             if (!response.ok) return;
             const data = await response.json();
             if (data?.status === 'running' && !pollTimer) {
-                pollTimer = window.setInterval(fetchCloudStatus, 3000);
+                pollTimer = window.setInterval(() => fetchCloudStatus(false), 3000);
             }
-            renderCloudStatus(data);
+            renderCloudStatus(data, isInitial);
         } catch {}
     };
 
     window.startCloudStatusPolling = () => {
+        activeRunInSession = true;
         dismissedAt = null;
-        window.setTimeout(fetchCloudStatus, 700);
+        try { localStorage.removeItem(DISMISSED_KEY); } catch {}
+        window.setTimeout(() => fetchCloudStatus(false), 500);
         if (!pollTimer) {
-            pollTimer = window.setInterval(fetchCloudStatus, 3000);
+            pollTimer = window.setInterval(() => fetchCloudStatus(false), 3000);
         }
     };
 
-    closeBtn?.addEventListener('click', async () => {
+    closeBtn?.addEventListener('click', () => {
         banner?.classList.add('d-none');
         stopPolling();
-        try {
-            const res = await fetch(statusUrl, { cache: 'no-store', headers: { 'Accept': 'application/json' } });
-            const data = await res.json();
-            dismissedAt = data?.updated_at || '__closed__';
-        } catch {
-            dismissedAt = '__closed__';
-        }
+        markDismissed(lastUpdatedAt);
     });
 
-    document.querySelectorAll('form[action="{{ route('backups.download-complete-now') }}"]').forEach((form) => {
+    document.querySelectorAll('form[data-backup-complete-cloud]').forEach((form) => {
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const btn = form.querySelector('button[type="submit"]');
+            if (btn) btn.disabled = true;
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                const data = await response.json();
+                if (!response.ok || !data?.ok) {
+                    throw new Error(data?.message || 'No se pudo iniciar la copia completa.');
+                }
+                window.startCloudStatusPolling();
+                window.DizanyUI?.toast(data.message || 'Respaldo completo iniciado hacia MEGA.', 'info');
+            } catch (error) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: error.message || 'No se pudo iniciar la copia completa.'
+                });
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        });
+    });
+
+    document.querySelectorAll('form[action="{{ route('backups.download-complete-now') }}"]:not([data-backup-complete-cloud])').forEach((form) => {
         form.addEventListener('submit', () => window.startCloudStatusPolling());
     });
 
-    document.addEventListener('DOMContentLoaded', fetchCloudStatus);
+    document.addEventListener('DOMContentLoaded', () => fetchCloudStatus(true));
 })();
 </script>
 @endpush

@@ -46,7 +46,9 @@ class BackupController extends Controller
             ->sortByDesc('created_at')
             ->values();
 
-        return view('configuracion.backups', compact('backups'));
+        $hasCloudSync = $this->hasCloudSyncScript();
+
+        return view('configuracion.backups', compact('backups', 'hasCloudSync'));
     }
 
     public function store(Request $request): RedirectResponse|JsonResponse
@@ -164,16 +166,24 @@ class BackupController extends Controller
         return storage_path('app/backups/cloud_sync_status.json');
     }
 
-    private function triggerCloudSync(string $mode = 'completa'): void
+    private function hasCloudSyncScript(): bool
     {
         if (PHP_OS_FAMILY === 'Windows') {
+            return false;
+        }
+
+        $script = (string) env('BACKUP_CLOUD_SCRIPT', '/data/data/com.termux/files/home/subir_mega.sh');
+
+        return $script !== '' && is_file($script);
+    }
+
+    private function triggerCloudSync(string $mode = 'completa'): void
+    {
+        if (! $this->hasCloudSyncScript()) {
             return;
         }
 
         $script = (string) env('BACKUP_CLOUD_SCRIPT', '/data/data/com.termux/files/home/subir_mega.sh');
-        if ($script === '' || ! is_file($script)) {
-            return;
-        }
 
         $syncMode = $mode === 'rapida' ? 'rapida' : 'completa';
         $statusPath = $this->cloudStatusPath();
@@ -218,8 +228,21 @@ class BackupController extends Controller
         ]);
     }
 
-    public function downloadComplete(): StreamedResponse
+    public function downloadComplete(Request $request): StreamedResponse|JsonResponse|RedirectResponse
     {
+        if ($this->hasCloudSyncScript()) {
+            $this->triggerCloudSync('completa');
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'message' => 'Respaldo completo iniciado hacia MEGA.',
+                ]);
+            }
+
+            return back()->with('success', 'Respaldo completo iniciado hacia MEGA.');
+        }
+
         $connection = config('database.connections.mysql');
         abort_unless(($connection['driver'] ?? null) === 'mysql', 422, 'La copia automática requiere una conexión MySQL.');
 
