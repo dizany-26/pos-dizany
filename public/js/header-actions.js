@@ -55,12 +55,25 @@ document.addEventListener("DOMContentLoaded", () => {
       panel.replaceChildren(desktopActions);
       moved = true;
     }
+    desktopActions.querySelectorAll('[data-bs-toggle="dropdown"]').forEach(trigger => {
+      window.bootstrap?.Dropdown?.getInstance(trigger)?.dispose();
+      trigger.dataset.mobileDropdown = "1";
+      trigger.removeAttribute("data-bs-toggle");
+    });
     addMobileLabels();
   }
 
   function restoreActionsToDesktop() {
     if (!moved || !placeholder?.parentNode || !desktopActions) return;
     desktopActions.querySelectorAll(".header-mobile-action-label").forEach(el => el.remove());
+    desktopActions.querySelectorAll('[data-mobile-dropdown="1"]').forEach(trigger => {
+      trigger.setAttribute("data-bs-toggle", "dropdown");
+      delete trigger.dataset.mobileDropdown;
+    });
+    desktopActions.querySelectorAll(".dropdown-menu").forEach(menu => {
+      menu.classList.remove("show");
+      menu.style.display = "";
+    });
     placeholder.parentNode.insertBefore(desktopActions, placeholder);
     placeholder.remove();
     placeholder = null;
@@ -111,10 +124,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function closePanel() {
-    panel.querySelectorAll(".dropdown-menu.show").forEach(menu => {
+    panel.querySelectorAll(".dropdown-menu").forEach(menu => {
       menu.classList.remove("show");
+      menu.style.display = "";
     });
-    panel.querySelectorAll('[data-bs-toggle="dropdown"][aria-expanded="true"]').forEach(toggle => {
+    panel.querySelectorAll('[data-bs-toggle="dropdown"][aria-expanded="true"], [data-mobile-dropdown="1"][aria-expanded="true"]').forEach(toggle => {
       toggle.setAttribute("aria-expanded", "false");
     });
     overlay?.classList.remove("show");
@@ -187,7 +201,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const action = e.target.closest("button, a");
     if (!action || action.disabled) return;
 
-    if (action.matches('[data-bs-toggle="dropdown"]')) {
+    if (action.matches('[data-bs-toggle="dropdown"], [data-mobile-dropdown="1"]')) {
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
@@ -196,9 +210,13 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!menu) return;
       const willOpen = !menu.classList.contains("show");
       panel.querySelectorAll(".dropdown-menu.show").forEach(openMenu => {
-        if (openMenu !== menu) openMenu.classList.remove("show");
+        if (openMenu !== menu) {
+          openMenu.classList.remove("show");
+          openMenu.style.display = "none";
+        }
       });
       menu.classList.toggle("show", willOpen);
+      menu.style.display = willOpen ? "block" : "none";
       action.setAttribute("aria-expanded", String(willOpen));
       return;
     }
