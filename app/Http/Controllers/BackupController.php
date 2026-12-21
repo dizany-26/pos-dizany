@@ -393,7 +393,7 @@ class BackupController extends Controller
     private function resolveBackup(string $filename): string
     {
         abort_unless(
-            preg_match('/^[a-z0-9]+(?:_[a-z0-9]+)*_(?:emergencia_)?\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_[a-z0-9]{4}\.sql$/', $filename),
+            preg_match('/^[a-z0-9]+(?:_[a-z0-9]+)*_(?:emergencia_|completa_)?\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(?:_[a-z0-9]{4})?\.sql$/', $filename),
             404
         );
 
