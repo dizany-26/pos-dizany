@@ -43,6 +43,24 @@ class RestoreCompleteBackupCommand extends Command
 
             File::ensureDirectoryExists($extractDir);
 
+            if ($zip->numFiles === 1 && str_ends_with(strtolower((string) $zip->getNameIndex(0)), '.zip')) {
+                $this->writeStatus('running', 'Desempaquetando archivo ZIP interno de MEGA...', 16);
+                $innerName = (string) $zip->getNameIndex(0);
+                $innerPath = $extractDir . DIRECTORY_SEPARATOR . 'inner.zip';
+                $inStream = $zip->getStream($innerName);
+                if ($inStream) {
+                    $outStream = fopen($innerPath, 'wb');
+                    stream_copy_to_stream($inStream, $outStream);
+                    fclose($outStream);
+                    fclose($inStream);
+                    $zip->close();
+                    File::delete($zipPath);
+                    if ($zip->open($innerPath) !== true) {
+                        throw new \RuntimeException('No se pudo abrir el ZIP interno.');
+                    }
+                }
+            }
+
             $sqlEntry = null;
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $entryName = str_replace('\\', '/', (string) $zip->getNameIndex($i));

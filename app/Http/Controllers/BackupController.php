@@ -394,6 +394,7 @@ class BackupController extends Controller
         }
 
         $hasSql = false;
+        $hasNestedZip = false;
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = str_replace('\\', '/', (string) $zip->getNameIndex($i));
             if (preg_match('/^(?:database\/)?[^\/]+\.sql$/i', $name)) {
@@ -401,9 +402,12 @@ class BackupController extends Controller
                 break;
             }
         }
+        if (! $hasSql && $zip->numFiles === 1 && str_ends_with(strtolower((string) $zip->getNameIndex(0)), '.zip')) {
+            $hasNestedZip = true;
+        }
         $zip->close();
 
-        if (! $hasSql) {
+        if (! $hasSql && ! $hasNestedZip) {
             File::delete($zipPath);
             return response()->json(['ok' => false, 'message' => 'El ZIP no contiene ningún respaldo .sql válido.'], 422);
         }
