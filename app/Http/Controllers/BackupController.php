@@ -30,7 +30,7 @@ class BackupController extends Controller
         $emergencyBackups = $this->emergencyBackupNames();
 
         $backups = collect(File::files($directory))
-            ->filter(fn ($file) => $file->getExtension() === 'sql')
+            ->filter(fn ($file) => $file->getExtension() === 'sql' && ! str_contains($file->getFilename(), '_completa_'))
             ->map(fn ($file) => [
                 'name' => $file->getFilename(),
                 'size' => $file->getSize(),
@@ -67,60 +67,17 @@ class BackupController extends Controller
         $credentialsPath = $directory . DIRECTORY_SEPARATOR . '.mysql-' . Str::random(12) . '.cnf';
         $process = null;
 
-        if ($executable) {
-            try {
-                $password = str_replace(
-                    ["\\", '"', "\n", "\r"],
-                    ["\\\\", '\\"', '\\n', '\\r'],
-                    (string) ($connection['password'] ?? '')
-                );
-                File::put($credentialsPath, "[client]\npassword=\"{$password}\"\n");
-
-                $process = new Process([
-                    $executable,
-                    // MySQL exige que defaults-extra-file sea la primera opción.
-                    '--defaults-extra-file=' . $credentialsPath,
-                    '--host=' . ($connection['host'] ?? '127.0.0.1'),
-                    '--port=' . ($connection['port'] ?? '3306'),
-                    '--user=' . ($connection['username'] ?? 'root'),
-                    '--default-character-set=utf8mb4',
-                    '--single-transaction',
-                    '--quick',
-                    '--routines',
-                    '--triggers',
-                    '--events',
-                    '--hex-blob',
-                    '--result-file=' . $temporaryPath,
-                    (string) ($connection['database'] ?? ''),
-                ], base_path());
-                $process->setTimeout(300);
-                $process->run();
-            } catch (\Throwable $exception) {
-                report($exception);
-                $process = null;
-            } finally {
-                File::delete($credentialsPath);
-            }
-        }
-
-        if ($process === null || ! $process->isSuccessful() || ! File::exists($temporaryPath) || File::size($temporaryPath) === 0) {
+        try {
+            $this->createPortableDump($temporaryPath, (string) ($connection['database'] ?? ''));
+        } catch (\Throwable $exception) {
             File::delete($temporaryPath);
+            report($exception);
 
-            try {
-                $this->createPortableDump($temporaryPath, (string) ($connection['database'] ?? ''));
-            } catch (\Throwable $exception) {
-                File::delete($temporaryPath);
-                report(new \RuntimeException(
-                    'Fallaron mysqldump y el respaldo alternativo. mysqldump: '
-                    . ($process?->getErrorOutput() ?: 'no disponible o no pudo iniciarse'),
-                    previous: $exception
-                ));
-
-                return $this->storeResponse($request, false, 'No se pudo crear la copia. Revisa que MySQL esté iniciado e inténtalo nuevamente.');
-            }
+            return $this->storeResponse($request, false, 'No se pudo crear la copia. Revisa que MySQL esté iniciado e inténtalo nuevamente.');
         }
 
         File::move($temporaryPath, $finalPath);
+        $this->pruneQuickBackups(3);
         $this->triggerCloudSync('rapida');
 
         return $this->storeResponse($request, true, 'Copia rápida creada: la base de datos quedó guardada en Helio.');
@@ -369,6 +326,178 @@ class BackupController extends Controller
             'Base de datos restaurada correctamente.',
             route('login', ['restored' => 1])
         );
+    }
+
+    public function uploadCompleteChunk(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'upload_id' => ['required', 'string', 'regex:/^[a-zA-Z0-9_-]{8,64}$/'],
+            'chunk_index' => ['required', 'integer', 'min:0'],
+            'total_chunks' => ['required', 'integer', 'min:1'],
+            'chunk' => ['required', 'file'],
+        ]);
+
+        $uploadId = $validated['upload_id'];
+        $chunkIndex = (int) $validated['chunk_index'];
+        $uploadsDir = storage_path('app/backups/uploads');
+        File::ensureDirectoryExists($uploadsDir);
+
+        $partPath = $uploadsDir . DIRECTORY_SEPARATOR . $uploadId . '.zip.part';
+        $mode = $chunkIndex === 0 ? 'wb' : 'ab';
+        $out = fopen($partPath, $mode);
+        if (! $out) {
+            return response()->json(['ok' => false, 'message' => 'No se pudo escribir el fragmento en el servidor.'], 500);
+        }
+
+        $in = fopen($request->file('chunk')->getRealPath(), 'rb');
+        if (! $in) {
+            fclose($out);
+            return response()->json(['ok' => false, 'message' => 'No se pudo leer el fragmento recibido.'], 500);
+        }
+
+        stream_copy_to_stream($in, $out);
+        fclose($in);
+        fclose($out);
+
+        return response()->json([
+            'ok' => true,
+            'received' => $chunkIndex + 1,
+        ]);
+    }
+
+    public function startCompleteRestore(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'password' => ['required', 'current_password'],
+            'confirmation' => ['required', 'in:RESTAURAR'],
+            'upload_id' => ['required', 'string', 'regex:/^[a-zA-Z0-9_-]{8,64}$/'],
+        ], [
+            'password.current_password' => 'La contraseña del administrador no es correcta.',
+            'confirmation.in' => 'Escribe RESTAURAR exactamente para confirmar.',
+        ]);
+
+        $uploadId = $validated['upload_id'];
+        $uploadsDir = storage_path('app/backups/uploads');
+        $partPath = $uploadsDir . DIRECTORY_SEPARATOR . $uploadId . '.zip.part';
+        $zipPath = $uploadsDir . DIRECTORY_SEPARATOR . $uploadId . '.zip';
+
+        if (! File::isFile($partPath)) {
+            return response()->json(['ok' => false, 'message' => 'No se encontró el archivo ZIP subido.'], 422);
+        }
+
+        File::move($partPath, $zipPath);
+
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath) !== true) {
+            File::delete($zipPath);
+            return response()->json(['ok' => false, 'message' => 'El archivo seleccionado no es un ZIP válido.'], 422);
+        }
+
+        $hasSql = false;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = str_replace('\\', '/', (string) $zip->getNameIndex($i));
+            if (preg_match('/^(?:database\/)?[^\/]+\.sql$/i', $name)) {
+                $hasSql = true;
+                break;
+            }
+        }
+        $zip->close();
+
+        if (! $hasSql) {
+            File::delete($zipPath);
+            return response()->json(['ok' => false, 'message' => 'El ZIP no contiene ningún respaldo .sql válido.'], 422);
+        }
+
+        $statusPath = $this->completeRestoreStatusPath();
+        File::ensureDirectoryExists(dirname($statusPath));
+        File::put($statusPath, json_encode([
+            'status' => 'running',
+            'stage' => 'Iniciando restauración completa en segundo plano...',
+            'progress' => 5,
+            'updated_at' => now()->toIso8601String(),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+        $artisan = base_path('artisan');
+        $phpBin = PHP_BINARY ?: 'php';
+        $logPath = storage_path('app/backups/restore_complete.log');
+
+        if (PHP_OS_FAMILY === 'Windows') {
+            $cmd = sprintf(
+                'start /B "" %s %s dizany:restore-complete %s %s > %s 2>&1',
+                escapeshellarg($phpBin),
+                escapeshellarg($artisan),
+                escapeshellarg($uploadId),
+                escapeshellarg((string) Auth::id()),
+                escapeshellarg($logPath)
+            );
+            @pclose(@popen($cmd, 'r'));
+        } else {
+            $cmd = sprintf(
+                'nohup %s %s dizany:restore-complete %s %s > %s 2>&1 &',
+                escapeshellarg($phpBin),
+                escapeshellarg($artisan),
+                escapeshellarg($uploadId),
+                escapeshellarg((string) Auth::id()),
+                escapeshellarg($logPath)
+            );
+            @exec($cmd);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'Restauración completa iniciada.',
+        ]);
+    }
+
+    public function completeRestoreStatus(): JsonResponse
+    {
+        $path = $this->completeRestoreStatusPath();
+        if (! File::isFile($path)) {
+            return response()->json(['status' => 'idle'], 200, [
+                'Cache-Control' => 'no-store, no-cache, must-revalidate',
+            ]);
+        }
+
+        $decoded = json_decode((string) File::get($path), true);
+        if (! is_array($decoded) || empty($decoded['status'])) {
+            return response()->json(['status' => 'idle'], 200, [
+                'Cache-Control' => 'no-store, no-cache, must-revalidate',
+            ]);
+        }
+
+        return response()->json($decoded, 200, [
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+        ]);
+    }
+
+    private function completeRestoreStatusPath(): string
+    {
+        return storage_path('app/backups/restore_status.json');
+    }
+
+    private function pruneQuickBackups(int $keep = 3): void
+    {
+        $directory = storage_path(self::DIRECTORY);
+        if (! File::isDirectory($directory)) {
+            return;
+        }
+
+        $emergencyBackups = $this->emergencyBackupNames();
+        $quickBackups = collect(File::files($directory))
+            ->filter(function ($file) use ($emergencyBackups) {
+                $name = $file->getFilename();
+                return $file->getExtension() === 'sql'
+                    && ! str_contains($name, '_emergencia_')
+                    && ! str_contains($name, '_completa_')
+                    && ! $emergencyBackups->contains($name);
+            })
+            ->sortByDesc(fn ($file) => $file->getMTime())
+            ->values();
+
+        foreach ($quickBackups->slice($keep) as $oldFile) {
+            File::delete($oldFile->getPathname());
+            File::delete($this->archivePath($oldFile->getFilename()));
+        }
     }
 
     private function restoreResponse(

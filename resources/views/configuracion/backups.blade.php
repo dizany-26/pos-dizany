@@ -78,6 +78,21 @@
         </div>
     </div>
 
+    <x-ui.card title="Restaurar copia completa (.zip)" subtitle="Selecciona un respaldo completo (.zip) desde tu equipo para restaurar la base de datos y todos tus archivos multimedia, comprobantes y SUNAT." class="mb-4 ds-anim-reveal">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="small text-muted">
+                <x-ui.icon name="shield-check" size="15" class="text-primary me-1" />
+                La subida se realiza por fragmentos con barra de progreso en tiempo real para evitar cortes sin importar el tamaño del archivo.
+            </div>
+            <div>
+                <input type="file" id="restore-complete-zip-input" accept=".zip,application/zip,application/x-zip-compressed" class="d-none">
+                <x-ui.button type="button" variant="outline" id="btn-restore-complete-zip">
+                    <x-ui.icon name="upload" size="15" /> Restaurar copia de seguridad
+                </x-ui.button>
+            </div>
+        </div>
+    </x-ui.card>
+
     <div id="cloud-sync-banner" class="cloud-sync-banner d-none mb-4" role="status" aria-live="polite">
         <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
             <div class="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
@@ -586,6 +601,210 @@ document.querySelectorAll('[data-backup-restore]').forEach((button) => {
     });
 
     document.addEventListener('DOMContentLoaded', () => fetchCloudStatus(true));
+})();
+
+(() => {
+    const chunkUrl = @json(route('backups.restore-complete.chunk'));
+    const startUrl = @json(route('backups.restore-complete.start'));
+    const statusUrl = @json(route('backups.restore-complete.status'));
+    const csrfToken = @json(csrf_token());
+    const btn = document.getElementById('btn-restore-complete-zip');
+    const fileInput = document.getElementById('restore-complete-zip-input');
+    if (!btn || !fileInput) return;
+
+    const formatBytes = (bytes) => {
+        if (bytes >= 1073741824) return `${(bytes / 1073741824).toFixed(2)} GB`;
+        if (bytes >= 1048576) return `${(bytes / 1048576).toFixed(2)} MB`;
+        return `${Math.max(bytes / 1024, 0.01).toFixed(2)} KB`;
+    };
+
+    const generateUploadId = () => `up_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
+    const uploadChunkWithRetry = async (formData, maxRetries = 4) => {
+        let lastError = null;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+            try {
+                const res = await fetch(chunkUrl, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data?.ok) {
+                    throw new Error(data?.message || `Error HTTP ${res.status}`);
+                }
+                return data;
+            } catch (err) {
+                lastError = err;
+                if (attempt < maxRetries) {
+                    await new Promise(r => window.setTimeout(r, 1000 * (attempt + 1)));
+                }
+            }
+        }
+        throw lastError || new Error('No se pudo subir el fragmento del archivo.');
+    };
+
+    btn.addEventListener('click', () => {
+        fileInput.value = '';
+        fileInput.click();
+    });
+
+    fileInput.addEventListener('change', async () => {
+        const file = fileInput.files?.[0];
+        if (!file) return;
+
+        if (!/\.zip$/i.test(file.name)) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Archivo no válido',
+                text: 'Selecciona un archivo de respaldo con extensión .zip.'
+            });
+            return;
+        }
+
+        const confirm = await Swal.fire({
+            icon: 'warning',
+            title: 'Restaurar copia completa (.zip)',
+            html: `
+                <div class="backup-restore-warning">
+                    <p>Archivo: <strong>${file.name}</strong> (${formatBytes(file.size)})</p>
+                    <p>Se restaurará la base de datos y los archivos multimedia, comprobantes y SUNAT. Antes se creará una copia de emergencia.</p>
+                    <label for="restore-zip-password">Contraseña del administrador</label>
+                    <input id="restore-zip-password" class="swal2-input backup-sensitive-input" type="text"
+                           autocomplete="off" autocapitalize="none" spellcheck="false"
+                           data-form-type="other" data-lpignore="true" data-1p-ignore data-bwignore>
+                    <label for="restore-zip-confirmation">Escribe <strong>RESTAURAR</strong></label>
+                    <input id="restore-zip-confirmation" class="swal2-input" type="text" autocomplete="off">
+                </div>`,
+            showCancelButton: true,
+            confirmButtonText: 'Subir y restaurar',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#dc3545',
+            focusConfirm: false,
+            preConfirm: () => {
+                const password = document.getElementById('restore-zip-password').value;
+                const confirmation = document.getElementById('restore-zip-confirmation').value;
+                if (!password || confirmation !== 'RESTAURAR') {
+                    Swal.showValidationMessage('Ingresa tu contraseña y escribe RESTAURAR exactamente.');
+                    return false;
+                }
+                return { password, confirmation };
+            }
+        });
+
+        if (!confirm.isConfirmed) return;
+
+        const uploadId = generateUploadId();
+        const chunkSize = 4 * 1024 * 1024;
+        const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
+        let pollTimer = null;
+
+        Swal.fire({
+            title: 'Restaurando copia completa',
+            html: `
+                <div class="backup-progress-modal">
+                    <div class="backup-progress-icon is-restore"><i data-lucide="upload" width="22" height="22" class="dz-icon"></i></div>
+                    <p id="backup-progress-message">Preparando subida de ${formatBytes(file.size)}...</p>
+                    <div class="backup-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="1">
+                        <span id="backup-progress-bar" style="width:1%"></span>
+                    </div>
+                    <strong id="backup-progress-value">1%</strong>
+                    <small>No cierres ni recargues esta ventana durante el proceso.</small>
+                </div>`,
+            showConfirmButton: false,
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            keydownListenerCapture: true,
+            didOpen: () => window.DizanyUI?.refreshIcons(Swal.getPopup())
+        });
+
+        try {
+            for (let i = 0; i < totalChunks; i++) {
+                const start = i * chunkSize;
+                const end = Math.min(file.size, start + chunkSize);
+                const blob = file.slice(start, end);
+
+                const fd = new FormData();
+                fd.append('_token', csrfToken);
+                fd.append('upload_id', uploadId);
+                fd.append('chunk_index', String(i));
+                fd.append('total_chunks', String(totalChunks));
+                fd.append('chunk', blob, `${file.name}.part`);
+
+                await uploadChunkWithRetry(fd);
+
+                const uploadPct = Math.max(1, Math.min(70, Math.round(((i + 1) / totalChunks) * 70)));
+                updateBackupProgress(uploadPct, `Subiendo archivo: ${formatBytes(end)} / ${formatBytes(file.size)}`);
+            }
+
+            updateBackupProgress(72, 'Verificando ZIP e iniciando restauración...');
+
+            const startPayload = new FormData();
+            startPayload.append('_token', csrfToken);
+            startPayload.append('upload_id', uploadId);
+            startPayload.append('password', confirm.value.password);
+            startPayload.append('confirmation', confirm.value.confirmation);
+
+            const startRes = await fetch(startUrl, {
+                method: 'POST',
+                body: startPayload,
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            const startData = await startRes.json().catch(() => ({}));
+            if (!startRes.ok || !startData?.ok) {
+                throw new Error(startData?.message || 'No se pudo iniciar la restauración del ZIP.');
+            }
+
+            await new Promise((resolve, reject) => {
+                const poll = async () => {
+                    try {
+                        const res = await fetch(statusUrl, {
+                            cache: 'no-store',
+                            headers: { 'Accept': 'application/json' }
+                        });
+                        if (!res.ok) return;
+                        const st = await res.json();
+                        if (st.status === 'running') {
+                            const mappedPct = Math.max(72, Math.min(99, 70 + Math.round((Number(st.progress || 0) / 100) * 30)));
+                            updateBackupProgress(mappedPct, st.stage || 'Restaurando archivos y base de datos...');
+                            return;
+                        }
+                        if (st.status === 'done') {
+                            window.clearInterval(pollTimer);
+                            updateBackupProgress(100, st.stage || '¡Restauración completada!');
+                            document.querySelector('.backup-progress-icon')?.classList.add('is-complete');
+                            window.setTimeout(() => resolve(st.redirect_to || '{{ route('login', [], false) }}?restored=1'), 900);
+                            return;
+                        }
+                        if (st.status === 'error') {
+                            window.clearInterval(pollTimer);
+                            reject(new Error(st.stage || 'Error durante la restauración del respaldo.'));
+                        }
+                    } catch {}
+                };
+
+                pollTimer = window.setInterval(poll, 1200);
+                poll();
+            }).then((redirectUrl) => {
+                window.location.href = redirectUrl;
+            });
+        } catch (error) {
+            if (pollTimer) window.clearInterval(pollTimer);
+            Swal.fire({
+                icon: 'error',
+                title: 'No se pudo restaurar la copia',
+                text: error.message || 'Ocurrió un error al subir o restaurar el archivo ZIP.',
+                confirmButtonText: 'Entendido',
+                allowOutsideClick: false
+            });
+        }
+    });
 })();
 </script>
 @endpush
