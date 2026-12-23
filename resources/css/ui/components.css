@@ -1247,28 +1247,58 @@ span.flatpickr-weekday {
     100% { background-position: -200% 0; }
 }
 
+.ds-pagination-nav {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
 .ds-pagination .pagination,
 .theme-shell .pagination {
-    gap: 5px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     margin-bottom: 0;
 }
 
 .ds-pagination .page-link,
 .theme-shell .pagination .page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
     background: var(--ds-surface);
-    border-color: var(--ds-border-strong);
+    border: 1px solid var(--ds-border);
     color: var(--ds-text);
-    border-radius: var(--ds-radius-xs);
+    border-radius: 10px;
     font-size: 0.82rem;
     font-weight: 600;
-    padding: 6px 11px;
-    transition: background-color var(--ds-fast) var(--ds-ease), border-color var(--ds-fast) var(--ds-ease), color var(--ds-fast) var(--ds-ease);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    box-shadow: none;
+    transition: background-color var(--ds-fast) var(--ds-ease), border-color var(--ds-fast) var(--ds-ease), color var(--ds-fast) var(--ds-ease), transform var(--ds-fast) var(--ds-ease), box-shadow var(--ds-fast) var(--ds-ease);
+}
+
+.ds-pagination .page-link.ds-page-arrow,
+.theme-shell .pagination .page-link.ds-page-arrow {
+    width: 34px;
+    padding: 0;
 }
 
 .theme-shell .pagination .page-link:hover {
     background: var(--ds-hover);
     color: var(--ds-heading);
-    border-color: var(--ds-primary);
+    border-color: color-mix(in srgb, var(--ds-primary) 55%, var(--ds-border));
+    transform: translateY(-1px);
+}
+
+.theme-shell .pagination .page-link:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-primary) 22%, transparent);
 }
 
 .ds-pagination .page-item.active .page-link,
@@ -1276,6 +1306,8 @@ span.flatpickr-weekday {
     background: var(--ds-primary);
     border-color: var(--ds-primary);
     color: #fff;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--ds-primary) 30%, transparent);
+    transform: none;
 }
 
 .ds-pagination .page-item.disabled .page-link,
@@ -1283,6 +1315,18 @@ span.flatpickr-weekday {
     background: var(--ds-surface-subtle);
     border-color: var(--ds-border);
     color: var(--ds-text-subtle);
+    opacity: 0.48;
+    pointer-events: none;
+}
+
+.ds-pagination .page-item.ds-page-ellipsis .page-link,
+.theme-shell .pagination .page-item.ds-page-ellipsis .page-link {
+    min-width: 24px;
+    padding: 0 4px;
+    background: transparent !important;
+    border-color: transparent !important;
+    color: var(--ds-text-muted);
+    opacity: 0.8;
 }
 
 /* ---------------- Bootstrap Dark/Light Harmonization Overrides ---------------- */

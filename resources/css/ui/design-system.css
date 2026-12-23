@@ -8,7 +8,7 @@
     color-scheme: light;
 
     /* Typography */
-    --ds-font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --ds-font-sans: 'Manrope', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     --ds-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
     /* Soft Light Surfaces — muted cool slate-gray backdrop & tinted surfaces without pure-white glare */

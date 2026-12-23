@@ -220,7 +220,7 @@ Productos
         </div>
         <!-- Paginación -->
         <div class="d-flex justify-content-center mt-3">
-            {{ $productos->links('pagination::simple-bootstrap-4') }}
+            {{ $productos->links() }}
         </div>
 
     </div>
@@ -243,7 +243,7 @@ Productos
             <div class="modal-body product-detail-body">
                 <div class="product-detail-hero">
                     <div class="product-detail-image-wrap">
-                        <img id="modalImagen" alt="Imagen del producto">
+                        <img id="modalImagen" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Imagen del producto">
                     </div>
                     <div class="product-detail-heading">
                         <div class="product-detail-kicker" id="modalCategoria"></div>

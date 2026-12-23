@@ -2699,6 +2699,56 @@ body.client-modal-over-sale #clientModal,
     margin-top: 8px;
 }
 
+.catalog-image-preview-item {
+    position: relative;
+    width: 112px;
+    margin: 0;
+    padding: 6px;
+    border-radius: var(--ds-radius-sm);
+    border: 1px solid var(--ds-border);
+    background: var(--ds-surface-subtle);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+
+.catalog-image-preview-number {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--ds-primary);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.catalog-image-preview-item img {
+    width: 96px;
+    height: 86px;
+    max-width: 100%;
+    object-fit: contain;
+    border-radius: 6px;
+    background: var(--ds-surface);
+}
+
+.catalog-image-preview-item figcaption {
+    width: 100%;
+    font-size: 0.72rem;
+    color: var(--ds-text-muted);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .catalog-images-error {
     margin-top: 6px;
     font-size: 0.78rem;
@@ -3506,7 +3556,7 @@ body.client-modal-over-sale #clientModal,
 
 @media (min-width: 768px) {
     .inventory-unified-card {
-        height: clamp(460px, calc(100dvh - var(--ds-header-height, 64px) - 102px), 780px);
+        height: clamp(460px, calc(100dvh - var(--ds-header-height, 64px) - 68px), 820px);
     }
 
     .inventory-unified-body {
@@ -5143,14 +5193,21 @@ body.client-modal-over-sale #clientModal,
     color: #67E8F9;
 }
 
-/* Pago mixto — Degradado azul-morado */
+/* Pago mixto — Tinte azul-esmeralda limpio (sin degradado morado genérico) */
 .payment-method-mixto,
 .method-mixto,
 .method-pago-mixto {
-    background: linear-gradient(90deg, #2563EB 0%, #7C3AED 100%);
-    border-color: rgba(167, 139, 250, 0.55);
-    color: #FFFFFF;
-    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.28);
+    background: rgba(37, 99, 235, 0.14);
+    border-color: rgba(37, 99, 235, 0.35);
+    color: #1D4ED8;
+}
+
+:root[data-theme='dark'] .payment-method-mixto,
+:root[data-theme='dark'] .method-mixto,
+:root[data-theme='dark'] .method-pago-mixto {
+    background: rgba(59, 130, 246, 0.22);
+    border-color: rgba(96, 165, 250, 0.45);
+    color: #93C5FD;
 }
 
 /* Tarjeta / Transferencia / Crédito / Fiado */

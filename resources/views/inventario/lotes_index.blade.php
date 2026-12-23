@@ -337,7 +337,7 @@
                     <small class="text-muted">
                         Mostrando {{ $lotes->firstItem() ?? 0 }}–{{ $lotes->lastItem() ?? 0 }} de {{ $lotes->total() }} lotes
                     </small>
-                    {{ $lotes->links('pagination::simple-bootstrap-4') }}
+                    {{ $lotes->links() }}
                 </div>
             @endif
 

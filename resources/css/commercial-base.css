@@ -10,7 +10,7 @@
 :root,
 :root[data-theme='light'] {
     color-scheme: light;
-    --cm-font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --cm-font-sans: 'Manrope', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     --cm-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
     --cm-bg: #f8fafc;

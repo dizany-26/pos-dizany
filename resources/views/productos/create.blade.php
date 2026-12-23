@@ -243,7 +243,7 @@ Nuevo Producto
                         accept="image/*">
 
                     <img id="preview_imagen"
-                        src=""
+                        src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
                         class="ui-product-preview d-none mt-2"
                         alt="Vista previa">
                 </div>

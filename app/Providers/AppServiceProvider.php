@@ -20,7 +20,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot()
     {
-        Paginator::useBootstrapFive();
+        Paginator::defaultView('vendor.pagination.dizany');
+        Paginator::defaultSimpleView('vendor.pagination.dizany');
 
         if (! $this->app->runningInConsole() && $this->shouldForceHttps()) {
             URL::forceScheme('https');
