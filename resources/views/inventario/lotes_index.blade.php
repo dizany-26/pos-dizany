@@ -332,11 +332,8 @@
 
             </div>
 
-            @if($lotes->hasPages() || $lotes->total() > 0)
-                <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 px-2 pt-3">
-                    <small class="text-muted">
-                        Mostrando {{ $lotes->firstItem() ?? 0 }}–{{ $lotes->lastItem() ?? 0 }} de {{ $lotes->total() }} lotes
-                    </small>
+            @if($lotes->hasPages())
+                <div class="d-flex justify-content-center pt-3">
                     {{ $lotes->links() }}
                 </div>
             @endif

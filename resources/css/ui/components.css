@@ -1329,6 +1329,41 @@ span.flatpickr-weekday {
     opacity: 0.8;
 }
 
+.ds-pagination-list--compact {
+    display: none !important;
+}
+
+@media (max-width: 639.98px) {
+    .ds-pagination-list--full {
+        display: none !important;
+    }
+
+    .ds-pagination-list--compact {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        gap: 4px;
+        max-width: 100%;
+    }
+
+    .ds-pagination-list--compact .page-link {
+        min-width: 30px;
+        height: 30px;
+        padding: 0 7px;
+        border-radius: 9px;
+        font-size: 0.78rem;
+    }
+
+    .ds-pagination-list--compact .page-link.ds-page-arrow {
+        width: 30px;
+        padding: 0;
+    }
+
+    .ds-pagination-list--compact .page-item.ds-page-ellipsis .page-link {
+        min-width: 16px;
+        padding: 0 2px;
+    }
+}
+
 /* ---------------- Bootstrap Dark/Light Harmonization Overrides ---------------- */
 .theme-shell .container-card {
     border-radius: var(--ds-radius-lg);
@@ -1532,6 +1567,13 @@ span.flatpickr-weekday {
         background: transparent;
         border: 0;
         box-shadow: none;
+        padding: 0;
+    }
+
+    .theme-shell .ds-table-card > .table-responsive,
+    .theme-shell .ui-table-card > .table-responsive {
+        border: 0;
+        background: transparent;
     }
 
     .theme-shell table:not([data-no-card]) thead {

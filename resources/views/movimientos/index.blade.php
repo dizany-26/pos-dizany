@@ -369,7 +369,7 @@ Movimientos
         @endif
 
         {{-- ================= TABLA ================= --}}
-        <div class="card ui-card rounded-4">
+        <div class="ui-table-card">
             @if($tipo === 'cuadre')
                 @include('movimientos._cuadre_mensual')
             @elseif($tipo === 'devoluciones')
