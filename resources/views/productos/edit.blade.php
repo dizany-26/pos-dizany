@@ -677,6 +677,66 @@ document.addEventListener('DOMContentLoaded', function () {
 <script>
     $(document).on('click', '#btnGuardarCategoria', function () {
 
+    function normalizarParametro(texto) {
+        return (texto || '').trim().replace(/\s+/g, ' ').toLocaleUpperCase('es-PE');
+    }
+
+    function vincularValidacionEnVivo(inputSelector, selectSelector, errorSelector, btnSelector, mensajeDuplicado) {
+        const validar = () => {
+            const $input = $(inputSelector);
+            const $error = $(errorSelector);
+            const $btn = $(btnSelector);
+            const valor = normalizarParametro($input.val());
+            const existe = valor !== '' && $(selectSelector).find('option').toArray().some(opt => {
+                return opt.value !== '' && normalizarParametro(opt.textContent) === valor;
+            });
+
+            if (existe) {
+                $error.text(mensajeDuplicado).removeClass('d-none');
+                $input.addClass('is-invalid');
+                $btn.prop('disabled', true);
+                return false;
+            }
+
+            $error.addClass('d-none').text('');
+            $input.removeClass('is-invalid');
+            $btn.prop('disabled', false);
+            return true;
+        };
+
+        $(document).on('input', inputSelector, validar);
+        return validar;
+    }
+
+    const validarCategoriaEnVivo = vincularValidacionEnVivo(
+        '#nueva_categoria_nombre',
+        '#categoria_id',
+        '#error_categoria',
+        '#btnGuardarCategoria',
+        'La categoría ya existe.'
+    );
+    const validarMarcaEnVivo = vincularValidacionEnVivo(
+        '#nueva_marca_nombre',
+        '#marca_id',
+        '#error_marca',
+        '#btnGuardarMarca',
+        'La marca ya existe.'
+    );
+
+    $('#modalNuevaCategoria').on('show.bs.modal', function () {
+        $('#nueva_categoria_nombre').val('').removeClass('is-invalid');
+        $('#error_categoria').addClass('d-none').text('');
+        $('#btnGuardarCategoria').prop('disabled', false);
+    });
+    $('#modalNuevaMarca').on('show.bs.modal', function () {
+        $('#nueva_marca_nombre').val('').removeClass('is-invalid');
+        $('#error_marca').addClass('d-none').text('');
+        $('#btnGuardarMarca').prop('disabled', false);
+    });
+
+    $(document).on('click', '#btnGuardarCategoria', function () {
+        if (!validarCategoriaEnVivo()) return;
+
         let nombre = $("#nueva_categoria_nombre").val().trim().toLocaleUpperCase('es-PE');
         $("#nueva_categoria_nombre").val(nombre);
 
@@ -716,6 +776,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     $(document).on('click', '#btnGuardarMarca', function () {
+        if (!validarMarcaEnVivo()) return;
 
         let nombre = $("#nueva_marca_nombre").val().trim().toLocaleUpperCase('es-PE');
         $("#nueva_marca_nombre").val(nombre);

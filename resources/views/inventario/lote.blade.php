@@ -546,8 +546,16 @@ document.addEventListener('DOMContentLoaded', () => {
         preview.classList.toggle('d-none', !archivo);
         if (archivo) preview.src = URL.createObjectURL(archivo);
     });
+    const normalizarParametro = (texto) => (texto || '').trim().replace(/\s+/g, ' ').toLocaleUpperCase('es-PE');
     document.querySelectorAll('[data-inv-nuevo-param]').forEach(button => button.addEventListener('click', async () => {
         const tipo = button.dataset.invNuevoParam;
+        const select = document.getElementById(tipo === 'categoria' ? 'inv-producto-categoria' : 'inv-producto-marca');
+        const mensajeDuplicado = tipo === 'categoria' ? 'La categoría ya existe.' : 'La marca ya existe.';
+        const existentes = new Set(
+            Array.from(select?.options || [])
+                .filter(opt => opt.value !== '')
+                .map(opt => normalizarParametro(opt.textContent))
+        );
         const { value: nombre } = await Swal.fire({
             title: `Nueva ${tipo}`,
             input: 'text',
@@ -558,9 +566,28 @@ document.addEventListener('DOMContentLoaded', () => {
             cancelButtonText: 'Cancelar',
             didOpen: () => {
                 window.bootstrap?.Modal?.getInstance(document.getElementById('modalProductoInventario'))?._focustrap?.deactivate();
-                Swal.getInput()?.focus();
+                const input = Swal.getInput();
+                const confirmBtn = Swal.getConfirmButton();
+                if (input) {
+                    input.focus();
+                    input.addEventListener('input', () => {
+                        const val = normalizarParametro(input.value);
+                        if (val !== '' && existentes.has(val)) {
+                            Swal.showValidationMessage(mensajeDuplicado);
+                            if (confirmBtn) confirmBtn.disabled = true;
+                        } else {
+                            Swal.resetValidationMessage();
+                            if (confirmBtn) confirmBtn.disabled = false;
+                        }
+                    });
+                }
             },
-            inputValidator: value => value?.trim() ? null : 'El nombre es obligatorio.'
+            inputValidator: value => {
+                const val = normalizarParametro(value);
+                if (!val) return 'El nombre es obligatorio.';
+                if (existentes.has(val)) return mensajeDuplicado;
+                return null;
+            }
         });
         if (!nombre?.trim()) return;
         const formData = new FormData();
@@ -572,8 +599,8 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const result = await response.json();
             if (!response.ok || result.error) throw new Error(result.message || 'No se pudo guardar.');
-            const select = document.getElementById(tipo === 'categoria' ? 'inv-producto-categoria' : 'inv-producto-marca');
             select.add(new Option(result.data.nombre, result.data.id, true, true));
+            select.dispatchEvent(new Event('change', { bubbles: true }));
         } catch (error) {
             formProductoModal.querySelector('.inventory-modal-error').textContent = error.message;
             formProductoModal.querySelector('.inventory-modal-error').classList.remove('d-none');
