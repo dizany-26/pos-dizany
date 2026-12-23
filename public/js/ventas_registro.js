@@ -622,21 +622,41 @@ function reiniciarDespuesDeVenta() {
 }
 
 
+    function enfocarContinuarVendiendo() {
+        if (!btnNuevaVenta || !modalVentaExitosaElement?.classList.contains("show")) return;
+        btnNuevaVenta.focus({ preventScroll: true });
+    }
+
     // ============================
     // EVENTOS
     // ============================
     btnConfirmar?.addEventListener("click", registrarVenta);
     btnNuevaVenta?.addEventListener("click", continuarVendiendo);
     document.querySelectorAll(".post-sale-format-btn").forEach(btn => {
-        btn.addEventListener("click", () => aplicarFormatoPostVenta(btn.dataset.postFormat));
+        btn.addEventListener("click", () => {
+            aplicarFormatoPostVenta(btn.dataset.postFormat);
+            requestAnimationFrame(enfocarContinuarVendiendo);
+        });
     });
     modalVentaExitosaElement?.addEventListener("shown.bs.modal", () => {
-        btnNuevaVenta?.focus({ preventScroll: true });
+        enfocarContinuarVendiendo();
+        requestAnimationFrame(enfocarContinuarVendiendo);
+        setTimeout(enfocarContinuarVendiendo, 60);
     });
     modalVentaExitosaElement?.addEventListener(
         "hidden.bs.modal",
         reiniciarDespuesDeVenta
     );
+    document.addEventListener("keydown", event => {
+        if (event.key !== "Enter" || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+        if (!modalVentaExitosaElement?.classList.contains("show")) return;
+
+        const activo = document.activeElement;
+        if (activo === btnImprimir || activo === btnDescargar) return;
+
+        event.preventDefault();
+        continuarVendiendo();
+    });
 
     // ============================
     // EXPONER
