@@ -39,10 +39,16 @@
             window.jQuery(select)
                 .off('select2:open.uiModalFocus select2:close.uiModalFocus')
                 .on('select2:open.uiModalFocus', function () {
-                    window.bootstrap?.Modal?.getInstance(modal)?._focustrap?.deactivate();
+                    const instance = window.bootstrap?.Modal?.getInstance(modal);
+                    if (modal.dataset.bsFocus !== 'false' && instance?._config?.focus !== false) {
+                        instance?._focustrap?.deactivate();
+                    }
                 })
                 .on('select2:close.uiModalFocus', function () {
-                    window.bootstrap?.Modal?.getInstance(modal)?._focustrap?.activate();
+                    const instance = window.bootstrap?.Modal?.getInstance(modal);
+                    if (modal.dataset.bsFocus !== 'false' && instance?._config?.focus !== false) {
+                        instance?._focustrap?.activate();
+                    }
                 });
         }
 

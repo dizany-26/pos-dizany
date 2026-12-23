@@ -556,6 +556,10 @@ document.addEventListener('DOMContentLoaded', () => {
             showCancelButton: true,
             confirmButtonText: 'Guardar',
             cancelButtonText: 'Cancelar',
+            didOpen: () => {
+                window.bootstrap?.Modal?.getInstance(document.getElementById('modalProductoInventario'))?._focustrap?.deactivate();
+                Swal.getInput()?.focus();
+            },
             inputValidator: value => value?.trim() ? null : 'El nombre es obligatorio.'
         });
         if (!nombre?.trim()) return;
