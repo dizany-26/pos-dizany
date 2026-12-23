@@ -418,8 +418,8 @@ Editar Producto
                        id="nueva_categoria_nombre"
                        class="form-control ui-input">
 
-                <small id="error_categoria"
-                       class="text-danger d-none"></small>
+                <div id="error_categoria"
+                     class="ui-inline-error d-none"></div>
             </div>
 
             <div class="modal-footer">
@@ -458,8 +458,8 @@ Editar Producto
                        id="nueva_marca_nombre"
                        class="form-control ui-input">
 
-                <small id="error_marca"
-                       class="text-danger d-none"></small>
+                <div id="error_marca"
+                     class="ui-inline-error d-none"></div>
             </div>
 
             <div class="modal-footer">
@@ -675,8 +675,6 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 <script>
-    $(document).on('click', '#btnGuardarCategoria', function () {
-
     function normalizarParametro(texto) {
         return (texto || '').trim().replace(/\s+/g, ' ').toLocaleUpperCase('es-PE');
     }
@@ -727,11 +725,15 @@ document.addEventListener('DOMContentLoaded', function () {
         $('#nueva_categoria_nombre').val('').removeClass('is-invalid');
         $('#error_categoria').addClass('d-none').text('');
         $('#btnGuardarCategoria').prop('disabled', false);
+    }).on('shown.bs.modal', function () {
+        $('#nueva_categoria_nombre').trigger('focus');
     });
     $('#modalNuevaMarca').on('show.bs.modal', function () {
         $('#nueva_marca_nombre').val('').removeClass('is-invalid');
         $('#error_marca').addClass('d-none').text('');
         $('#btnGuardarMarca').prop('disabled', false);
+    }).on('shown.bs.modal', function () {
+        $('#nueva_marca_nombre').trigger('focus');
     });
 
     $(document).on('click', '#btnGuardarCategoria', function () {

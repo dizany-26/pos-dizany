@@ -97,6 +97,69 @@
     box-shadow: none !important;
 }
 
+.swal2-popup:not(.swal2-toast) .swal2-input.swal2-inputerror,
+.swal2-popup:not(.swal2-toast) .swal2-textarea.swal2-inputerror,
+.swal2-popup:not(.swal2-toast) .swal2-select.swal2-inputerror {
+    border-color: color-mix(in srgb, var(--ds-danger, #ef4444) 65%, transparent) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-danger, #ef4444) 14%, transparent) !important;
+}
+
+.swal2-popup:not(.swal2-toast) .swal2-validation-message {
+    margin: 10px 0 0 !important;
+    padding: 8px 12px !important;
+    border-radius: 10px !important;
+    background: var(--ds-danger-soft, rgba(239, 68, 68, 0.12)) !important;
+    border: 1px solid color-mix(in srgb, var(--ds-danger, #ef4444) 28%, transparent) !important;
+    color: var(--ds-danger-ink, #dc2626) !important;
+    font-size: 0.81rem !important;
+    font-weight: 500 !important;
+    line-height: 1.35 !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+}
+
+.swal2-popup:not(.swal2-toast) .swal2-validation-message::before {
+    width: 17px !important;
+    height: 17px !important;
+    min-width: 17px !important;
+    margin: 0 !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    line-height: 17px !important;
+    background-color: var(--ds-danger, #ef4444) !important;
+    color: #ffffff !important;
+}
+
+.ui-inline-error {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 8px;
+    padding: 7px 11px;
+    border-radius: 10px;
+    background: var(--ds-danger-soft, rgba(239, 68, 68, 0.12));
+    border: 1px solid color-mix(in srgb, var(--ds-danger, #ef4444) 28%, transparent);
+    color: var(--ds-danger-ink, #dc2626);
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.ui-inline-error::before {
+    content: "!";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    border-radius: 999px;
+    background: var(--ds-danger, #ef4444);
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
 .swal2-popup:not(.swal2-toast) .swal2-actions {
     margin: 18px 0 0 !important;
     gap: 8px !important;
